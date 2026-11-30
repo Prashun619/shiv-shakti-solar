@@ -528,6 +528,30 @@ export default function CustomerModal({
         // UPDATE CUSTOMER
         // =====================================================
 
+        // Reject a project number already assigned to another project.
+        const normalizedProjectNo = projectNo.trim();
+
+        if (customer.project_id && normalizedProjectNo) {
+          const {
+            data: duplicateProject,
+            error: duplicateCheckError,
+          } = await supabase
+            .from("projects")
+            .select("id, customer_id")
+            .eq("project_no", normalizedProjectNo)
+            .neq("id", customer.project_id)
+            .maybeSingle();
+
+          if (duplicateCheckError) {
+            throw duplicateCheckError;
+          }
+
+          if (duplicateProject) {
+            alert("This project number is already assigned to another customer.");
+            return;
+          }
+        }
+
         await updateCustomer(
           customer.id,
           form
@@ -544,7 +568,8 @@ export default function CustomerModal({
 
         if (
           customer.project_id &&
-          projectNo.trim()
+          normalizedProjectNo &&
+          normalizedProjectNo !== String(project?.project_no || "").trim()
         ) {
 
           const {
@@ -562,6 +587,19 @@ export default function CustomerModal({
 
           if (projectError) {
             throw projectError;
+          }
+
+          // Synchronize Material Consumption after the project number update succeeds.
+          const { error: usedInventoryError } = await supabase
+            .from("used_inventory")
+            .update({ project_no: normalizedProjectNo })
+            .eq("customer_id", customer.id);
+
+          if (usedInventoryError) {
+            throw new Error(
+              "Project number updated, but Material Consumption sync failed: " +
+              usedInventoryError.message
+            );
           }
 
         }

@@ -33,6 +33,20 @@ function getFixedInstallationCharge(plantSize, fallback = 0) {
   return Number(fallback || 0);
 }
 
+function getLatestCustomerProject(projectList, customerId) {
+  return (Array.isArray(projectList) ? projectList : [])
+    .filter(
+      (project) =>
+        String(project.customer_id) === String(customerId)
+    )
+    .sort((a, b) =>
+      String(b.project_no || "").localeCompare(
+        String(a.project_no || ""),
+        undefined,
+        { numeric: true }
+      )
+    )[0] || null;
+}
 const INITIAL_FORM = {
   customer_id: "",
   project_no: "",
@@ -842,7 +856,10 @@ export default function UsedInventoryModal({
               item.customer_id || "",
 
             project_no:
-              item.project_no || "",
+              getLatestCustomerProject(
+                projectData,
+                item.customer_id
+              )?.project_no || item.project_no || "",
 
             plant_size:
               item.plant_size || "",
@@ -1724,8 +1741,8 @@ let unitPrice =
 // Material Consumption quantity = feet.
 //
 // Example:
-// 9ft channel  = Ã¢â€šÂ¹1203.60 / 9  = Ã¢â€šÂ¹133.7333 per ft
-// 21ft channel = Ã¢â€šÂ¹2607.80 / 21 = Ã¢â€šÂ¹124.1810 per ft
+// 9ft channel = 1203.60 / 9 = 133.7333 per ft
+// 21ft channel = 2607.80 / 21 = 124.1810 per ft
 //
 // ======================================================
 
@@ -2191,12 +2208,9 @@ if (Number(stock) <= 0) {
       );
 
     const customerProject =
-      projects.find(
-        (project) =>
-          String(
-            project.customer_id
-          ) ===
-          String(customerId)
+      getLatestCustomerProject(
+        projects,
+        customerId
       );
 
     setForm((prev) => ({
@@ -4742,8 +4756,3 @@ if (Array.isArray(payload.products)) {
     </div>
   );
 }
-
-
-
-
-
