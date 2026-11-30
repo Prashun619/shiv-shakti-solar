@@ -203,9 +203,9 @@ export async function exportInventoryPDF(
   inventory = []
 ) {
   const doc =
-    createReportPDF(
-      "Inventory Report"
-    );
+  await createReportPDF(
+    "Inventory Report"
+  );
 
   // ===================================================
   // LOGO

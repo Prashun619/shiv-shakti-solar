@@ -9,7 +9,6 @@ import PlantCosting from "./pages/PlantCosting";
 import CustomerService from "./pages/CustomerService";
 import WorkCompletionReport from "./pages/WorkCompletionReport";
 import WorkCompletionReportForm from "./pages/WorkCompletionReportForm";
-import PlantMaterialConsumption from "./pages/PlantMaterialConsumption";
 
 import {
   Routes,
@@ -270,6 +269,7 @@ if (type === "payment-receipt") {
 // SIDEBAR LINK CLASS
 // ============================================================
 
+
 function sidebarLinkClass({ isActive }) {
 
   return `
@@ -286,11 +286,12 @@ function sidebarLinkClass({ isActive }) {
 
     ${
       isActive
-        ? "bg-blue-600 text-white shadow-md shadow-blue-200"
-        : "text-slate-500 hover:bg-slate-100 hover:text-blue-600"
+        ? "bg-blue-400 text-black font-semibold shadow-md shadow-blue-200"
+        : "text-black hover:bg-slate-100 hover:text-black"
     }
   `;
 }
+
 
 
 // ============================================================
@@ -451,9 +452,9 @@ export default function App() {
             inset-y-0
             left-0
             w-64
-            bg-[#DCE2E7]
+            bg-[#F1F5F9]
 border-r
-border-[#354657]
+border-[#CBD5E1]
             shadow-[2px_0_10px_rgba(0,0,0,0.04)]
             z-50
             overflow-hidden
@@ -1149,19 +1150,6 @@ border-[#354657]
   element={
     <ProtectedRoute>
       <WorkCompletionReportForm />
-    </ProtectedRoute>
-  }
-/>
-
-{/* ==================================================
-    PLANT MATERIAL CONSUMPTION
-================================================== */}
-
-<Route
-  path="/plant-material-consumption"
-  element={
-    <ProtectedRoute>
-      <PlantMaterialConsumption />
     </ProtectedRoute>
   }
 />

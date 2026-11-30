@@ -4,9 +4,9 @@ import {
   addFooter,
 } from "./pdfTable";
 
-export function exportPaymentPDF(payments) {
+export async function exportPaymentPDF(payments) {
 
-  const doc = createReportPDF("Payment Report");
+  const doc = await createReportPDF("Payment Report");
 
   const columns = [
     { title: "S.No", width: 15 },

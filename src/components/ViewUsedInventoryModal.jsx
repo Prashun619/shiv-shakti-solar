@@ -821,6 +821,18 @@ console.log(
 
               </div>
 
+              {/* Plant Installation */}
+
+              <div className="bg-white border border-slate-200 rounded-lg p-3">
+                <div className="text-xs font-semibold text-slate-500 uppercase">
+                  Plant Installation
+                </div>
+
+                <div className="mt-1 text-base font-bold text-slate-900">
+                  {item.plant_installation || "-"}
+                </div>
+              </div>
+
               {/* Plant Total Value */}
 
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">

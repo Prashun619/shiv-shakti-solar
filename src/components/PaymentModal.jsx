@@ -29,17 +29,7 @@ export default function PaymentModal({
 
   const [paymentMode, setPaymentMode] =
     useState("Cash");
-
-
-  const [referenceNo, setReferenceNo] =
-    useState("");
-
-
-  const [remarks, setRemarks] =
-    useState("");
-
-
-  const [loading, setLoading] =
+const [loading, setLoading] =
     useState(false);
 
 const [customers, setCustomers] = useState([]);
@@ -65,12 +55,7 @@ useEffect(() => {
     setPaymentType("Installment");
 
     setPaymentMode("Cash");
-
-    setReferenceNo("");
-
-    setRemarks("");
-
-    setSelectedCustomer("");
+setSelectedCustomer("");
 
     setSelectedProject("");
 
@@ -107,7 +92,8 @@ async function loadCustomers(){
       id,
       project_no,
       customer_id,
-      status
+      status,
+      remaining
     `);
 
 
@@ -210,11 +196,10 @@ setCustomers(finalCustomers);
           paymentMode,
 
 
-        reference_no:
-          referenceNo,
+        reference_no: "",
 
 
-        remarks,
+        remarks: "",
 
       };
 
@@ -272,7 +257,7 @@ console.log("Payment Payload Before Save:", payment);
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
 
 
-      <div className="bg-white w-full max-w-md rounded-xl p-6 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white w-full max-w-6xl rounded-xl p-6 max-h-[90vh] overflow-y-auto">
 
 
 
@@ -286,7 +271,7 @@ console.log("Payment Payload Before Save:", payment);
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-4"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start"
         >
 
 
@@ -382,33 +367,45 @@ value={customer.id}
 
 </div>
 
-<div>
+<div className="grid grid-cols-2 gap-2">
+  <div>
+    <label className="block text-sm font-medium mb-1">
+      Project No
+    </label>
+    <input
+      type="text"
+      className="border p-2 w-full rounded bg-slate-50"
+      value={
+        customers
+          .find((customer) => String(customer.id) === String(selectedCustomer))
+          ?.projects?.find(
+            (project) => String(project.id) === String(selectedProject)
+          )?.project_no || ""
+      }
+      readOnly
+      placeholder="Select customer first"
+    />
+  </div>
 
-<label>
-Project No
-</label>
-
-
-<input
-
-type="text"
-
-className="border p-2 w-full rounded bg-slate-50"
-
-value={
-  customers
-    .find(
-      (customer)=>customer.id === selectedCustomer
-    )
-    ?.projects?.[0]?.project_no || ""
-}
-
-readOnly
-
-placeholder="Select customer first"
-
-/>
-
+  <div>
+    <label className="block text-sm font-medium mb-1">
+      Remaining Amount
+    </label>
+    <div className="border border-red-200 bg-red-50 rounded px-3 py-2 min-h-[42px] flex items-center">
+      <span className="text-base font-bold text-red-600">
+        {"\u20B9"} {Math.max(
+          0,
+          Number(
+            customers
+              .find((customer) => String(customer.id) === String(selectedCustomer))
+              ?.projects?.find(
+                (project) => String(project.id) === String(selectedProject)
+              )?.remaining ?? 0
+          ) - Math.max(0, Number(amount) || 0)
+        ).toLocaleString("en-IN")}
+      </span>
+    </div>
+  </div>
 </div>
 
           <div>
@@ -534,57 +531,7 @@ placeholder="Select customer first"
 
 
 
-          <div>
-
-            <label>
-              Reference No
-            </label>
-
-
-            <input
-
-              className="border p-2 w-full rounded"
-
-              value={referenceNo}
-
-              onChange={(e)=>
-                setReferenceNo(
-                  e.target.value
-                )
-              }
-
-            />
-
-          </div>
-
-
-
-
-
-
-
-          <div>
-
-            <label>
-              Remarks
-            </label>
-
-
-            <textarea
-
-              className="border p-2 w-full rounded"
-
-              value={remarks}
-
-              onChange={(e)=>
-                setRemarks(
-                  e.target.value
-                )
-              }
-
-            />
-
-          </div>
+          
 
 
 
@@ -593,7 +540,7 @@ placeholder="Select customer first"
 
 
 
-          <div className="flex justify-end gap-3">
+          <div className="md:col-span-3 flex justify-end gap-3 w-full">
 
 
             <button

@@ -16,6 +16,33 @@ import {
   KpiCard,
 } from "../components/ui";
 
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  ArcElement,
+  PointElement,
+  LineElement,
+  Tooltip,
+  Legend,
+  Filler,
+} from "chart.js";
+
+import { Bar, Doughnut, Line } from "react-chartjs-2";
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  ArcElement,
+  PointElement,
+  LineElement,
+  Tooltip,
+  Legend,
+  Filler
+);
+
 export default function Dashboard() {
 
   const [stats, setStats] = useState({
@@ -44,6 +71,13 @@ export default function Dashboard() {
   const [recentCustomers, setRecentCustomers] = useState([]);
   const [recentProjects, setRecentProjects] = useState([]);
   const [currentTime, setCurrentTime] = useState("");
+
+  const [dashboardCharts, setDashboardCharts] = useState({
+    labels: [],
+    revenue: [],
+    projects: [],
+    status: [0, 0, 0, 0],
+  });
 
   /* =====================================================
      AUTH TEST
@@ -179,7 +213,7 @@ export default function Dashboard() {
         supabase
           .from("used_inventory")
           .select(
-            "project_no,total_plant_cost"
+            "project_no,total_plant_cost,plant_installation"
           ),
 
         /* CUSTOMER PAYMENTS */
@@ -251,6 +285,109 @@ export default function Dashboard() {
 
       const paymentList =
         paymentResult.data || [];
+
+      // MONTHLY DASHBOARD CHART DATA
+      const monthKeys = [];
+      const monthLabels = [];
+      const today = new Date();
+
+      for (let i = 5; i >= 0; i--) {
+        const date = new Date(
+          today.getFullYear(),
+          today.getMonth() - i,
+          1
+        );
+
+        monthKeys.push(
+          date.getFullYear() + "-" +
+          String(date.getMonth() + 1).padStart(2, "0")
+        );
+
+        monthLabels.push(
+          date.toLocaleString("en-IN", {
+            month: "short",
+            year: "2-digit",
+          })
+        );
+      }
+
+      const revenueByMonth = Object.fromEntries(
+        monthKeys.map((key) => [key, 0])
+      );
+
+      const projectsByMonth = Object.fromEntries(
+        monthKeys.map((key) => [key, 0])
+      );
+
+      // Match the existing Finance Summary investment exclusions
+      paymentList.forEach((item) => {
+        const sourceType = String(item?.source_type || "")
+          .trim()
+          .toLowerCase();
+
+        const transactionType = String(
+          item?.transaction_type ||
+          item?.type ||
+          item?.payment_type ||
+          item?.category ||
+          item?.source_type ||
+          ""
+        ).trim().toLowerCase();
+
+        if (
+          sourceType === "investment" ||
+          transactionType === "investment"
+        ) return;
+
+        if (!item.payment_date) return;
+
+        const date = new Date(item.payment_date);
+        if (Number.isNaN(date.getTime())) return;
+
+        const key =
+          date.getFullYear() + "-" +
+          String(date.getMonth() + 1).padStart(2, "0");
+
+        if (Object.prototype.hasOwnProperty.call(revenueByMonth, key)) {
+          revenueByMonth[key] += Number(
+            item?.amount ??
+            item?.payment_amount ??
+            item?.total_amount ??
+            0
+          );
+        }
+      });
+
+      projectList.forEach((project) => {
+        if (!project.project_date) return;
+
+        const date = new Date(project.project_date);
+        if (Number.isNaN(date.getTime())) return;
+
+        const key =
+          date.getFullYear() + "-" +
+          String(date.getMonth() + 1).padStart(2, "0");
+
+        if (Object.prototype.hasOwnProperty.call(projectsByMonth, key)) {
+          projectsByMonth[key] += 1;
+        }
+      });
+
+      const projectStatusCounts = [
+        projectList.filter((p) => p.status === "Completed").length,
+        projectList.filter((p) => p.status === "Pending").length,
+        projectList.filter((p) => p.status === "Active").length,
+        projectList.filter(
+          (p) => !["Completed", "Pending", "Active"].includes(p.status)
+        ).length,
+      ];
+
+      setDashboardCharts({
+        labels: monthLabels,
+        revenue: monthKeys.map((key) => revenueByMonth[key]),
+        projects: monthKeys.map((key) => projectsByMonth[key]),
+        status: projectStatusCounts,
+      });
 
       /* =================================================
          HELPERS
@@ -570,6 +707,32 @@ export default function Dashboard() {
          TOTAL PROJECT PROFIT
       ================================================== */
 
+      console.log("DASHBOARD PROFIT DIAGNOSTIC RUNNING", {
+        projects: projectList.length,
+        inventoryRows: usedInventoryList.length,
+        inventorySample: usedInventoryList.slice(0, 5)
+      });
+
+      console.table(
+        projectList.map((project) => {
+          const inventory = usedInventoryList.find(
+            (item) =>
+              item.project_no === project.project_no
+          );
+
+          return {
+            project_no: project.project_no,
+            plant_installation: inventory?.plant_installation,
+            project_value: project.total_amount,
+            plant_cost: inventory?.total_plant_cost,
+            included_in_profit:
+              String(inventory?.plant_installation || "")
+                .trim()
+                .toLowerCase() === "completed"
+          };
+        })
+      );
+
       const profit =
         projectList.reduce(
           (sum, project) => {
@@ -580,6 +743,14 @@ export default function Dashboard() {
                   item.project_no ===
                   project.project_no
               );
+
+            if (
+              String(inventory?.plant_installation || "")
+                .trim()
+                .toLowerCase() !== "completed"
+            ) {
+              return sum;
+            }
 
             const projectCost =
               Number(
@@ -816,15 +987,29 @@ export default function Dashboard() {
       >
 
        
+
 {/* =================================================
-    HEADER
+    PREMIUM SOLAR DASHBOARD HEADER
 ================================================== */}
 
-<div className="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 p-4 shadow-xl sm:p-6">
+<div
+  className="relative mb-6 overflow-hidden rounded-2xl border border-slate-700/40 p-4 shadow-xl sm:p-6"
+  style={{
+  backgroundImage: `
+    linear-gradient(
+      90deg,
+      rgba(3, 18, 38, 0.35) 0%,
+      rgba(3, 30, 58, 0.22) 52%,
+      rgba(3, 20, 40, 0.15) 100%
+    ),
+    url('/dashboard-solar-bg.png')
+  `,
+  backgroundSize: "cover",
+  backgroundPosition: "center 58%",
+}}
+>
 
-  {/* Background highlights */}
-  <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-pink-400/30 blur-3xl" />
-  <div className="pointer-events-none absolute -bottom-12 left-1/3 h-36 w-36 rounded-full bg-cyan-300/30 blur-3xl" />
+ 
 
   <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
 
@@ -833,7 +1018,8 @@ export default function Dashboard() {
 
       <div className="flex items-center gap-3 sm:gap-5">
 
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/20 p-1.5 shadow-lg backdrop-blur-md sm:h-16 sm:w-16">
+        {/* LOGO */}
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow-xl sm:h-20 sm:w-20">
           <img
             src="/logo.png"
             alt="Shiv Shakti Solar"
@@ -841,30 +1027,36 @@ export default function Dashboard() {
           />
         </div>
 
-        <div className="min-w-0">
-          <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+        {/* COMPANY NAME */}
+        <div className="min-w-0 border-l border-white/30 pl-3 sm:pl-5">
+
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300 sm:text-xs">
+            Renewable Energy Management
+          </p>
+
+          <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-4xl">
             Shiv Shakti Solar
           </h1>
 
-          <p className="mt-1 text-xs font-medium text-white/90 sm:text-sm">
-            Smart Renewable Energy Management System
+          <p className="mt-1 text-xs font-medium text-blue-100 sm:text-sm">
+            Smart Solar Business Management System
           </p>
-        </div>
 
+        </div>
       </div>
 
       {/* SYSTEM STATUS */}
-      <div className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-2 shadow-md backdrop-blur-md sm:gap-3 sm:px-4">
+      <div className="mt-5 inline-flex flex-wrap items-center gap-3 rounded-full border border-white/20 bg-slate-950/30 px-4 py-2.5 shadow-lg backdrop-blur-md">
 
-        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-300" />
+        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.8)]" />
 
-        <span className="text-xs font-bold text-white sm:text-sm">
+        <span className="text-xs font-bold text-green-300 sm:text-sm">
           System Online
         </span>
 
-        <span className="text-white/50">•</span>
+        <span className="text-white/40">|</span>
 
-        <span className="text-xs text-white/90 sm:text-sm">
+        <span className="text-xs font-medium text-white/90 sm:text-sm">
           Dashboard Overview
         </span>
 
@@ -872,49 +1064,69 @@ export default function Dashboard() {
 
     </div>
 
-    {/* DATE / TIME */}
-    <div className="w-full rounded-2xl border border-white/25 bg-white/15 px-4 py-4 shadow-lg backdrop-blur-md sm:px-5 lg:w-auto lg:min-w-[320px]">
+    {/* DATE / TIME PANEL */}
+   <div className="w-full rounded-xl border border-white/20 bg-slate-950/40 p-3 shadow-xl backdrop-blur-xl sm:p-4 lg:w-[380px] lg:min-w-[250px]">
 
-      <div className="flex items-center justify-between gap-4 sm:gap-8">
+      <div className="grid grid-cols-2 gap-2">
 
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-100">
-            Today
-          </p>
+        {/* DATE */}
+        <div className="min-w-0 border-r border-white/20 pr-3">
 
-          <p className="mt-1 text-sm font-bold text-white">
+          <div className="flex items-center gap-2">
+            <span className="text-xl text-cyan-300">▦</span>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-200 sm:text-xs">
+              Today
+            </p>
+          </div>
+
+          <p className="mt-2 text-sm font-bold text-white sm:text-base">
             {currentDate}
           </p>
+
         </div>
 
+        {/* TIME */}
         <div className="text-right">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-pink-100">
-            Current Time
-          </p>
 
-          <h2 className="mt-1 whitespace-nowrap text-2xl font-black text-white sm:text-3xl">
+          <div className="flex items-center justify-end gap-2">
+            <span className="text-xl text-cyan-300">◷</span>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-200 sm:text-xs">
+              Current Time
+            </p>
+          </div>
+
+          <h2 className="mt-1 whitespace-nowrap text-2xl font-black tabular-nums text-white sm:text-3xl">
             {currentTime}
           </h2>
+
         </div>
 
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/20 pt-3 text-sm">
-        <span>👤</span>
+      {/* WELCOME */}
+      <div className="mt-4 flex items-center gap-3 border-t border-white/20 pt-3">
 
-        <span className="text-white/80">
-          Welcome back,
-        </span>
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-400/20 text-lg text-cyan-200">
+          👤
+        </div>
 
-        <span className="font-bold text-white">
-          Admin
-        </span>
+        <div>
+          <p className="text-[10px] text-blue-200">
+            Welcome back
+          </p>
+
+          <p className="text-sm font-bold text-white">
+            Admin
+          </p>
+        </div>
+
       </div>
 
     </div>
 
   </div>
 </div>
+
 
 
         {/* =================================================
@@ -1518,578 +1730,192 @@ export default function Dashboard() {
 
         </div>
 
+        
         {/* =================================================
-            RECENT CUSTOMERS + PROJECTS
+            DASHBOARD CHARTS
         ================================================== */}
 
-        <div
-          className="
-            grid
-            grid-cols-1
-            xl:grid-cols-2
-            gap-6
-            mt-6
-          "
-        >
+        <div className="mt-6 grid grid-cols-1 xl:grid-cols-2 gap-6">
 
-          {/* =================================================
-              RECENT CUSTOMERS
-          ================================================== */}
+          {/* MONTHLY REVENUE */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-800">
+              Monthly Revenue
+            </h3>
+            <p className="mb-4 text-xs text-slate-500">
+              Customer payment collections
+            </p>
 
-          <div
-            className="
-              rounded-2xl
-              border
-              border-blue-200
-              bg-white
-              p-6
-              shadow-md
-              transition-all
-              duration-300
-              hover:-translate-y-1
-              hover:shadow-lg
-            "
-          >
-
-            <div
-              className="
-                flex
-                items-center
-                justify-between
-                mb-5
-              "
-            >
-
-              <div
-                className="
-                  flex
-                  items-center
-                  gap-3
-                "
-              >
-
-                <div
-                  className="
-                    h-9
-                    w-1
-                    rounded-full
-                    bg-blue-500
-                  "
-                />
-
-                <h2
-                  className="
-                    text-xl
-                    font-black
-                    text-slate-800
-                  "
-                >
-                  Recent Customers
-                </h2>
-
-              </div>
-
-              <span
-                className="
-                  text-xs
-                  font-semibold
-                  text-blue-500
-                "
-              >
-                Last 5 Customers
-              </span>
-
+            <div className="h-72">
+              <Bar
+                data={{
+                  labels: dashboardCharts.labels,
+                  datasets: [{
+                    label: "Revenue",
+                    data: dashboardCharts.revenue,
+                    backgroundColor: "rgba(37, 99, 235, 0.75)",
+                    borderRadius: 7,
+                  }],
+                }}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                      callbacks: {
+                        label: (context) =>
+                          "\u20B9 " + Number(context.raw || 0).toLocaleString("en-IN"),
+                      },
+                    },
+                  },
+                  scales: {
+                    y: {
+                      beginAtZero: true,
+                      ticks: {
+                        callback: (value) =>
+                          "\u20B9 " + Number(value).toLocaleString("en-IN"),
+                      },
+                    },
+                  },
+                }}
+              />
             </div>
-
-            <div
-              className="
-                overflow-x-auto
-                rounded-2xl
-                border
-                border-slate-200
-              "
-            >
-
-              <table
-                className="w-full"
-              >
-
-                <thead
-                  className="
-                    bg-blue-50
-                  "
-                >
-
-                  <tr
-                    className="
-                      border-b
-                      border-blue-100
-                    "
-                  >
-
-                    <th
-                      className="
-                        text-left
-                        px-4
-                        py-3
-                        text-xs
-                        font-bold
-                        uppercase
-                        tracking-wider
-                        text-blue-600
-                      "
-                    >
-                      Customer
-                    </th>
-
-                    <th
-                      className="
-                        text-left
-                        px-4
-                        py-3
-                        text-xs
-                        font-bold
-                        uppercase
-                        tracking-wider
-                        text-blue-600
-                      "
-                    >
-                      Location
-                    </th>
-
-                    <th
-                      className="
-                        text-left
-                        px-4
-                        py-3
-                        text-xs
-                        font-bold
-                        uppercase
-                        tracking-wider
-                        text-blue-600
-                      "
-                    >
-                      Plant Size
-                    </th>
-
-                  </tr>
-
-                </thead>
-
-                <tbody>
-
-                  {recentCustomers.length >
-                  0 ? (
-
-                    recentCustomers.map(
-                      (
-                        customer,
-                        index
-                      ) => (
-
-                        <tr
-                          key={index}
-                          className="
-                            border-b
-                            border-slate-100
-                            transition-all
-                            duration-200
-                            hover:bg-blue-50
-                          "
-                        >
-
-                          <td
-                            className="
-                              px-4
-                              py-3
-                              font-semibold
-                              text-slate-800
-                            "
-                          >
-                            {
-                              customer.customer_name
-                            }
-                          </td>
-
-                          <td
-                            className="
-                              px-4
-                              py-3
-                              text-sm
-                              text-slate-600
-                            "
-                          >
-                            {
-                              customer.location ||
-                              "-"
-                            }
-                          </td>
-
-                          <td
-                            className="
-                              px-4
-                              py-3
-                              text-sm
-                              font-semibold
-                              text-blue-600
-                            "
-                          >
-                            {
-                              customer.plant_size ||
-                              "-"
-                            }{" "}
-                            kW
-                          </td>
-
-                        </tr>
-
-                      )
-                    )
-
-                  ) : (
-
-                    <tr>
-
-                      <td
-                        colSpan={3}
-                        className="
-                          py-8
-                          text-center
-                          text-slate-500
-                        "
-                      >
-                        No customers found
-                      </td>
-
-                    </tr>
-
-                  )}
-
-                </tbody>
-
-              </table>
-
-            </div>
-
           </div>
 
-          {/* =================================================
-              RECENT PROJECTS
-          ================================================== */}
+          {/* PROJECT STATUS */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-800">
+              Project Status
+            </h3>
+            <p className="mb-4 text-xs text-slate-500">
+              Distribution of all projects
+            </p>
 
-          <div
-            className="
-              rounded-2xl
-              border
-              border-purple-200
-              bg-white
-              p-6
-              shadow-md
-              transition-all
-              duration-300
-              hover:-translate-y-1
-              hover:shadow-lg
-            "
-          >
-
-            <div
-              className="
-                flex
-                items-center
-                justify-between
-                mb-5
-              "
-            >
-
-              <div
-                className="
-                  flex
-                  items-center
-                  gap-3
-                "
-              >
-
-                <div
-                  className="
-                    h-9
-                    w-1
-                    rounded-full
-                    bg-purple-500
-                  "
-                />
-
-                <h2
-                  className="
-                    text-xl
-                    font-black
-                    text-slate-800
-                  "
-                >
-                  Recent Projects
-                </h2>
-
-              </div>
-
-              <span
-                className="
-                  text-xs
-                  font-semibold
-                  text-purple-500
-                "
-              >
-                Last 5 Projects
-              </span>
-
+            <div className="h-72">
+              <Doughnut
+                data={{
+                  labels: ["Completed", "Pending", "Active", "Other"],
+                  datasets: [{
+                    data: dashboardCharts.status,
+                    backgroundColor: [
+                      "#16a34a",
+                      "#f59e0b",
+                      "#2563eb",
+                      "#94a3b8",
+                    ],
+                    borderWidth: 2,
+                    borderColor: "#ffffff",
+                  }],
+                }}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  cutout: "65%",
+                  plugins: {
+                    legend: { position: "bottom" },
+                  },
+                }}
+              />
             </div>
+          </div>
 
-            <div
-              className="
-                overflow-x-auto
-                rounded-2xl
-                border
-                border-slate-200
-              "
-            >
+          {/* MONTHLY PROJECT GROWTH */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-800">
+              Monthly Project Growth
+            </h3>
+            <p className="mb-4 text-xs text-slate-500">
+              Number of projects created each month
+            </p>
 
-              <table
-                className="w-full"
-              >
-
-                <thead
-                  className="
-                    bg-purple-50
-                  "
-                >
-
-                  <tr
-                    className="
-                      border-b
-                      border-purple-100
-                    "
-                  >
-
-                    <th
-                      className="
-                        text-left
-                        px-4
-                        py-3
-                        text-xs
-                        font-bold
-                        uppercase
-                        tracking-wider
-                        text-purple-600
-                      "
-                    >
-                      Project No
-                    </th>
-
-                    <th
-                      className="
-                        text-left
-                        px-4
-                        py-3
-                        text-xs
-                        font-bold
-                        uppercase
-                        tracking-wider
-                        text-purple-600
-                      "
-                    >
-                      Customer
-                    </th>
-
-                    <th
-                      className="
-                        text-left
-                        px-4
-                        py-3
-                        text-xs
-                        font-bold
-                        uppercase
-                        tracking-wider
-                        text-purple-600
-                      "
-                    >
-                      Project Size
-                    </th>
-
-                    <th
-                      className="
-                        text-left
-                        px-4
-                        py-3
-                        text-xs
-                        font-bold
-                        uppercase
-                        tracking-wider
-                        text-purple-600
-                      "
-                    >
-                      Status
-                    </th>
-
-                  </tr>
-
-                </thead>
-
-                <tbody>
-
-                  {recentProjects.length >
-                  0 ? (
-
-                    recentProjects.map(
-                      (project) => (
-
-                        <tr
-                          key={
-                            project.id
-                          }
-                          className="
-                            border-b
-                            border-slate-100
-                            transition-all
-                            duration-200
-                            hover:bg-purple-50
-                          "
-                        >
-
-                          <td
-                            className="
-                              px-4
-                              py-3
-                              font-semibold
-                              text-slate-800
-                            "
-                          >
-                            {
-                              project.project_no
-                            }
-                          </td>
-
-                          <td
-                            className="
-                              px-4
-                              py-3
-                              text-sm
-                              text-slate-600
-                            "
-                          >
-                            {
-                              project.customer_name
-                            }
-                          </td>
-
-                          <td
-                            className="
-                              px-4
-                              py-3
-                              text-sm
-                              font-semibold
-                              text-purple-600
-                            "
-                          >
-                            {
-                              project.project_size
-                            }
-                          </td>
-
-                          <td
-                            className="
-                              px-4
-                              py-3
-                            "
-                          >
-
-                            <span
-                              className={`
-                                inline-flex
-                                items-center
-                                rounded-full
-                                border
-                                px-3
-                                py-1
-                                text-[11px]
-                                font-bold
-                                ${
-                                  project.status ===
-                                  "Completed"
-                                    ? `
-                                      border-emerald-200
-                                      bg-emerald-50
-                                      text-emerald-700
-                                    `
-                                    : project.status ===
-                                      "Pending"
-                                    ? `
-                                      border-orange-200
-                                      bg-orange-50
-                                      text-orange-700
-                                    `
-                                    : `
-                                      border-blue-200
-                                      bg-blue-50
-                                      text-blue-700
-                                    `
-                                }
-                              `}
-                            >
-
-                              <span
-                                className={`
-                                  mr-2
-                                  h-1.5
-                                  w-1.5
-                                  rounded-full
-                                  ${
-                                    project.status ===
-                                    "Completed"
-                                      ? "bg-emerald-500"
-                                      : project.status ===
-                                        "Pending"
-                                      ? "bg-orange-500"
-                                      : "bg-blue-500"
-                                  }
-                                `}
-                              />
-
-                              {
-                                project.status
-                              }
-
-                            </span>
-
-                          </td>
-
-                        </tr>
-
-                      )
-                    )
-
-                  ) : (
-
-                    <tr>
-
-                      <td
-                        colSpan={4}
-                        className="
-                          py-8
-                          text-center
-                          text-slate-500
-                        "
-                      >
-                        No projects found
-                      </td>
-
-                    </tr>
-
-                  )}
-
-                </tbody>
-
-              </table>
-
+            <div className="h-72">
+              <Line
+                data={{
+                  labels: dashboardCharts.labels,
+                  datasets: [{
+                    label: "New Projects",
+                    data: dashboardCharts.projects,
+                    borderColor: "#7c3aed",
+                    backgroundColor: "rgba(124, 58, 237, 0.12)",
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                  }],
+                }}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { display: false },
+                  },
+                  scales: {
+                    y: {
+                      beginAtZero: true,
+                      ticks: { precision: 0 },
+                    },
+                  },
+                }}
+              />
             </div>
+          </div>
 
+          {/* FINANCIAL BREAKDOWN */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-800">
+              Financial Breakdown
+            </h3>
+            <p className="mb-4 text-xs text-slate-500">
+              Payments, expenses and investments
+            </p>
+
+            <div className="h-72">
+              <Doughnut
+                data={{
+                  labels: [
+                    "Customer Payments",
+                    "Dealer Payments",
+                    "Expenses",
+                    "Investments",
+                    "Plant Cost",
+                  ],
+                  datasets: [{
+                    data: [
+                      Math.max(0, Number(stats.customerPayment) || 0),
+                      Math.max(0, Number(stats.dealerPayment) || 0),
+                      Math.max(0, Number(stats.expense) || 0),
+                      Math.max(0, Number(stats.investment) || 0),
+                      Math.max(0, Number(stats.plantCost) || 0),
+                    ],
+                    backgroundColor: [
+                      "#2563eb",
+                      "#0d9488",
+                      "#ef4444",
+                      "#9333ea",
+                      "#f59e0b",
+                    ],
+                    borderWidth: 2,
+                    borderColor: "#ffffff",
+                  }],
+                }}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  cutout: "65%",
+                  plugins: {
+                    legend: { position: "bottom" },
+                    tooltip: {
+                      callbacks: {
+                        label: (context) =>
+                          context.label + ": ? " +
+                          Number(context.raw || 0).toLocaleString("en-IN"),
+                      },
+                    },
+                  },
+                }}
+              />
+            </div>
           </div>
 
         </div>

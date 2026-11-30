@@ -846,9 +846,8 @@ const investmentTransactions = billing.filter((item) => {
     const amount = Number(item.amount || 0);
 
     const isPaymentToInvestor =
-      normalizeName(item.remarks).startsWith(
-        "payment to investor"
-      );
+      normalizeName(item.remarks).startsWith("payment to investor") ||
+      normalizeName(item.company) === "payment to investor";
 
     return sum + (isPaymentToInvestor ? -amount : amount);
   }, 0);
@@ -1090,6 +1089,13 @@ const netBalance =
   // ==========================================================
 
   function startEdit(item) {
+  const isInvestorPayment =
+    normalizeName(item.type) === "expense" &&
+    normalizeName(item.source_type) === "investment" &&
+    (
+      normalizeName(item.remarks).startsWith("payment to investor") ||
+      normalizeName(item.company) === "payment to investor"
+    );
   setForm({
     date: item.date
       ? String(item.date).substring(
@@ -1098,9 +1104,7 @@ const netBalance =
         )
       : "",
 
-    type:
-      item.type ||
-      "Expense",
+    type: isInvestorPayment ? "Payment to Investor" : (item.type || "Expense"),
 
     company:
       item.company || "",
@@ -1109,14 +1113,7 @@ const netBalance =
       item.paid_by ||
       "Shiv Shakti Solar",
 
-    investor_name:
-  item.type === "Expense" &&
-  item.source_type === "Investment" &&
-  String(item.remarks || "")
-    .toLowerCase()
-    .startsWith("payment to investor")
-    ? item.paid_by || ""
-    : "",
+    investor_name: isInvestorPayment ? (item.paid_by || "") : "",
 
     payment_mode:
       item.payment_mode ||
@@ -1397,8 +1394,7 @@ if (isInvestorPayment) {
     }
 
     if (
-  normalizeName(item.source_type) === "investment" &&
-  normalizeName(item.remarks).startsWith("payment to investor")
+  normalizeName(item.source_type) === "investment" && (normalizeName(item.remarks).startsWith("payment to investor") || normalizeName(item.company) === "payment to investor")
 ) {
   await deleteExpenseInvestment(item.id);
 }
@@ -1479,6 +1475,16 @@ async function handleBulkDelete() {
         normalizeName(item.type) === "expense" &&
         EXPENSE_INVESTOR_NAMES.includes(
           normalizeName(item.paid_by)
+        )
+      ) {
+        await deleteExpenseInvestment(item.id);
+      }
+
+            if (
+        normalizeName(item.source_type) === "investment" &&
+        (
+          normalizeName(item.remarks).startsWith("payment to investor") ||
+          normalizeName(item.company) === "payment to investor"
         )
       ) {
         await deleteExpenseInvestment(item.id);

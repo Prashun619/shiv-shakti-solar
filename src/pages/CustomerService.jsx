@@ -30,14 +30,6 @@ const services = [
     permission: "settings",
     icon: "plant",
   },
-{
-  title: "Plant Material Consumption",
-  description: "Manage plant-wise material consumption and related details.",
-  path: "/plant-material-consumption",
-  permission: null,
-  icon: "material",
-},
- 
 
 {
   title: "Work Completion Report",
@@ -72,7 +64,7 @@ export default function CustomerService({ currentUser }) {
     </h1>
 
     <p className="mt-2 text-sm sm:text-base text-white/90">
-      Manage invoices, estimates, payment receipts, plant costing, and plant material consumption.
+      Manage invoices, estimates, payment receipts, plant costing, and customer services.
     </p>
 
     <div className="mt-4 h-1 w-20 rounded-full bg-gradient-to-r from-yellow-300 to-pink-300" />

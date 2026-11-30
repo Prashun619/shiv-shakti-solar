@@ -123,14 +123,23 @@ const [editingId, setEditingId] = useState(null);
           getInvestments(),
         ]);
 
-      setPartners(
-  (partnersData || []).filter(
-    (partner) =>
-      partner.partner_name?.trim().toLowerCase() !==
-      "saurabh nigam"
-  )
-);
-      setInvestments(investmentsData || []);
+      const visiblePartners = (partnersData || []).filter(
+        (partner) =>
+          partner.partner_name?.trim().toLowerCase() !==
+          "saurabh nigam"
+      );
+
+      const visiblePartnerIds = new Set(
+        visiblePartners.map((partner) => String(partner.id))
+      );
+
+      const visibleInvestments = (investmentsData || []).filter(
+        (investment) =>
+          visiblePartnerIds.has(String(investment.partner_id))
+      );
+
+      setPartners(visiblePartners);
+      setInvestments(visibleInvestments);
     } catch (error) {
       console.error(
         "INVESTMENTS LOAD ERROR:",
@@ -496,7 +505,18 @@ const [editingId, setEditingId] = useState(null);
           INVESTOR CARDS
       ===================================================== */}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+
+      {/* TOTAL INVESTMENT KPI */}
+      <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg">
+        <p className="text-sm font-semibold opacity-90">
+          Total Investment
+        </p>
+        <p className="mt-2 text-2xl font-extrabold">
+          {money(totalInvestment)}
+        </p>
+      </div>
+
 
         {partners.map(
           (partner, index) => {

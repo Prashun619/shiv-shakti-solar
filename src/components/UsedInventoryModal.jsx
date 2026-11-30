@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { getCustomers } from "../services/customersService";
 import { getProjects } from "../services/projectsService";
@@ -18,19 +18,35 @@ import {
 // INITIAL FORM
 // ============================================================
 
+function getPlantSizeNumber(value) {
+  return Number(
+    String(value || "").replace(/[^0-9.]/g, "")
+  );
+}
+
+function getFixedInstallationCharge(plantSize, fallback = 0) {
+  const size = getPlantSizeNumber(plantSize);
+
+  if (size === 3 || size === 3.5) return 4850;
+  if (size === 5) return 5500;
+
+  return Number(fallback || 0);
+}
+
 const INITIAL_FORM = {
   customer_id: "",
   project_no: "",
   plant_size: "",
   location: "",
+  plant_installation: "",
   total_plant_cost: 0,
 
-  agreement_charges: 0,
+  agreement_charges: 250,
   aggregate_charges: 0,
   bhada: 0,
   cement_charges: 0,
   installation_charges: 0,
-  je_charges: 0,
+  je_charges: 3300,
   load_extention: 0,
   meter_connection_charge: 0,
   meter_name_change_charge: 0,
@@ -834,17 +850,16 @@ export default function UsedInventoryModal({
             location:
               item.location || "",
 
+            plant_installation:
+              item.plant_installation || "",
+
             total_plant_cost:
               Number(
                 item.total_plant_cost || 0
               ),
 
               // Agreement Charges
-agreement_charges: Number(
-  item.agreement_charges ??
-  item.additional_charges?.agreement_charges ??
-  0
-),
+agreement_charges: 250,
 
             // Gitti / Aggregate
             aggregate_charges:
@@ -883,24 +898,10 @@ agreement_charges: Number(
               ),
 
             // Installation
-            installation_charges:
-              Number(
-                item.installation_charges ??
-                  item
-                    .additional_charges
-                    ?.installation_charges ??
-                  0
-              ),
+            installation_charges: getFixedInstallationCharge(item.plant_size, item.installation_charges ?? item.additional_charges?.installation_charges ?? 0),
 
             // JE
-            je_charges:
-              Number(
-                item.je_charges ??
-                  item
-                    .additional_charges
-                    ?.je_charges ??
-                  0
-              ),
+            je_charges: 3300,
 
             // Load Extension
             load_extention:
@@ -1723,8 +1724,8 @@ let unitPrice =
 // Material Consumption quantity = feet.
 //
 // Example:
-// 9ft channel  = â‚¹1203.60 / 9  = â‚¹133.7333 per ft
-// 21ft channel = â‚¹2607.80 / 21 = â‚¹124.1810 per ft
+// 9ft channel  = Ã¢â€šÂ¹1203.60 / 9  = Ã¢â€šÂ¹133.7333 per ft
+// 21ft channel = Ã¢â€šÂ¹2607.80 / 21 = Ã¢â€šÂ¹124.1810 per ft
 //
 // ======================================================
 
@@ -2580,6 +2581,11 @@ if (isCChannel) {
       return;
     }
 
+    if (!form.plant_installation) {
+      alert("Please select Plant Installation status.");
+      return;
+    }
+
     // --------------------------------------------------------
     // VALIDATE PROJECT
     // --------------------------------------------------------
@@ -3018,6 +3024,7 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
     // --------------------------------------------------------
 
     const additionalChargesTotal =
+      250 +
       Number(
         form.aggregate_charges ||
           0
@@ -3029,13 +3036,8 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
         form.cement_charges ||
           0
       ) +
-      Number(
-        form.installation_charges ||
-          0
-      ) +
-      Number(
-        form.je_charges || 0
-      ) +
+      getFixedInstallationCharge(form.plant_size, form.installation_charges) +
+      3300 +
       Number(
         form.load_extention ||
           0
@@ -3089,6 +3091,9 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
       location:
         form.location,
 
+      plant_installation:
+        form.plant_installation,
+
       products:
         productsToSave,
 
@@ -3103,9 +3108,7 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
             0
         ),
 
-        agreement_charges: Number(
-  form.agreement_charges || 0
-),
+        agreement_charges: 250,
       
 
       bhada_charges:
@@ -3124,11 +3127,7 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
           form.sand_charges || 0
         ),
 
-      installation_charges:
-        Number(
-          form.installation_charges ||
-            0
-        ),
+      installation_charges: getFixedInstallationCharge(form.plant_size, form.installation_charges),
 
       vendor_charges:
         Number(
@@ -3148,10 +3147,7 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
             0
         ),
 
-      je_charges:
-        Number(
-          form.je_charges || 0
-        ),
+      je_charges: 3300,
 
       name_change_charges:
         Number(
@@ -3403,9 +3399,7 @@ if (Array.isArray(payload.products)) {
         0
     ) +
 
-      Number(
-    form.agreement_charges || 0
-  ) +
+      250 +
   
     Number(
       form.bhada || 0
@@ -3414,13 +3408,8 @@ if (Array.isArray(payload.products)) {
       form.cement_charges ||
         0
     ) +
-    Number(
-      form.installation_charges ||
-        0
-    ) +
-    Number(
-      form.je_charges || 0
-    ) +
+    getFixedInstallationCharge(form.plant_size, form.installation_charges) +
+    3300 +
     Number(
       form.load_extention ||
         0
@@ -3452,9 +3441,9 @@ if (Array.isArray(payload.products)) {
   // ==========================================================
 
   const liveTotalPlantCost =
-    liveMaterialCost +
-    liveAdditionalCharges;
-
+    form.customer_id
+      ? liveMaterialCost + liveAdditionalCharges
+      : 0;
   // ==========================================================
   // SERIAL NUMBER TABLE DATA
   // ==========================================================
@@ -3527,7 +3516,7 @@ if (Array.isArray(payload.products)) {
               </h2>
 
               <p className="text-indigo-500 font-medium mt-1">
-                Material Consumption â€¢ Inventory Usage
+                Material Consumption {"\u2022"} Inventory Usage
               </p>
             </div>
 
@@ -3657,23 +3646,63 @@ if (Array.isArray(payload.products)) {
                 />
               </div>
 
-              {/* TOTAL PLANT COST */}
+              {/* PLANT INSTALLATION */}
 
               <div>
                 <label className="block font-semibold mb-1">
-                  Total Plant Cost
+                  Plant Installation <span className="text-red-600">*</span>
                 </label>
 
-                <input
-                  type="text"
-                  value={` ${liveTotalPlantCost.toFixed(
-                    2
-                  )}`}
-                  readOnly
-                  className="border-2 border-green-300 p-2.5 rounded-lg w-full bg-gradient-to-r from-green-50 to-emerald-100 text-green-700 font-extrabold"
-                />
+                <select
+                  name="plant_installation"
+                  value={form.plant_installation || ""}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      plant_installation: e.target.value,
+                    }))
+                  }
+                  required
+                  className="border p-2.5 rounded-lg w-full bg-white"
+                >
+                  <option value="">Select</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Pending">Pending</option>
+                </select>
               </div>
-            </div>
+
+   {/* TOTAL PLANT COST + SAVE BUTTON */}
+<div className="col-span-full flex items-end justify-between gap-4 mt-3 mb-4">
+
+  <div className="flex-1">
+    <label className="block font-semibold mb-1">
+      Total Plant Cost
+    </label>
+
+    <input
+      type="text"
+      value={` ${liveTotalPlantCost.toFixed(2)}`}
+      readOnly
+      className="border-2 border-green-300 p-2.5 rounded-lg w-150 bg-gradient-to-r from-green-50 to-emerald-100 text-green-700 font-extrabold"
+    />
+  </div>
+
+
+   <button
+    type="button"
+    onClick={handleSave}
+    disabled={loading}
+    className="px-8 py-3 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+  >
+    {loading
+      ? "Saving..."
+      : item
+      ? "Save"
+      : "Save Material Consumption"}
+  </button>
+</div>
+            
+</div>
           </div>
 
           {/* ==================================================
@@ -3948,7 +3977,7 @@ if (Array.isArray(payload.products)) {
                             {/* UNIT PRICE */}
 
                             <td className="p-3 text-right font-semibold whitespace-nowrap">
-                              {"₹"}{" "}
+                              {"\u20B9"}{" "}
                               {unitPrice.toFixed(
                                 2
                               )}
@@ -3957,7 +3986,7 @@ if (Array.isArray(payload.products)) {
                             {/* TOTAL */}
 
                             <td className="p-3 text-right font-bold text-green-700 whitespace-nowrap">
-                              {"₹"}{" "}
+                              {"\u20B9"}{" "}
                               {total.toFixed(
                                 2
                               )}
@@ -4048,7 +4077,8 @@ if (Array.isArray(payload.products)) {
   <input
     type="number"
     min="0"
-    value={form.agreement_charges || ""}
+    value={250}
+    readOnly
     onChange={(e) =>
       setForm((prev) => ({
         ...prev,
@@ -4128,10 +4158,8 @@ if (Array.isArray(payload.products)) {
                 <input
                   type="number"
                   min="0"
-                  value={
-                    form.installation_charges ||
-                    ""
-                  }
+                  value={getFixedInstallationCharge(form.plant_size, form.installation_charges)}
+                  readOnly={[3, 3.5, 5].includes(getPlantSizeNumber(form.plant_size))}
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
@@ -4157,10 +4185,8 @@ if (Array.isArray(payload.products)) {
                 <input
                   type="number"
                   min="0"
-                  value={
-                    form.je_charges ||
-                    ""
-                  }
+                  value={3300}
+                  readOnly
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
@@ -4631,7 +4657,7 @@ if (Array.isArray(payload.products)) {
                       </td>
 
                       <td className="px-4 py-2.5 text-right text-sm font-bold text-blue-700">
-                        {"₹"}{" "}
+                        {"\u20B9"}{" "}
                         {liveMaterialCost.toFixed(
                           2
                         )}
@@ -4648,7 +4674,7 @@ if (Array.isArray(payload.products)) {
                       </td>
 
                       <td className="px-4 py-2.5 text-right text-sm font-bold text-orange-600">
-                       {"₹"}{" "}
+                       {"\u20B9"}{" "}
                         {liveAdditionalCharges.toFixed(
                           2
                         )}
@@ -4665,7 +4691,7 @@ if (Array.isArray(payload.products)) {
                       </td>
 
                       <td className="px-4 py-3 text-right text-lg font-extrabold text-green-700">
-                        {"₹"}{" "}
+                        {"\u20B9"}{" "}
                         {liveTotalPlantCost.toFixed(
                           2
                         )}
@@ -4716,3 +4742,8 @@ if (Array.isArray(payload.products)) {
     </div>
   );
 }
+
+
+
+
+

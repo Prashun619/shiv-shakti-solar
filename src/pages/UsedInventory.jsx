@@ -79,77 +79,44 @@ export default function UsedInventory() {
 
       
 // ============================================================
-// FIND PROJECTS WITH PAYMENT HISTORY
-// ============================================================
-
-const projectIds = (projects || [])
-  .map((project) => project.id)
-  .filter(Boolean);
-
-let paidProjectIds = new Set();
-
-if (projectIds.length > 0) {
-  const { data: paymentEntries, error: paymentError } =
-    await supabase
-      .from("payments")
-      .select("project_id")
-      .in("project_id", projectIds);
-
-  if (paymentError) {
-    throw paymentError;
-  }
-
-  paidProjectIds = new Set(
-    (paymentEntries || []).map(
-      (payment) => payment.project_id
-    )
-  );
-}
-
 // ============================================================
 // OVERALL PROFIT
-// Only projects with payment history are included.
-// Count project value once and sum all their plant costs.
+// EXACT SAME CALCULATION AS DASHBOARD PROFIT KPI
 // ============================================================
 
-const eligibleProjects = (projects || []).filter(
-  (project) => paidProjectIds.has(project.id)
-);
+const dashboardProfit = (projects || []).reduce(
+  (sum, project) => {
+    const inventory = (usedData || []).find(
+      (item) =>
+        item.project_no === project.project_no
+    );
 
-const eligibleProjectNos = new Set(
-  eligibleProjects
-    .map((project) =>
-      String(project.project_no || "")
+    if (
+      String(inventory?.plant_installation || "")
         .trim()
-        .toLowerCase()
-    )
-    .filter(Boolean)
-);
-
-const eligibleProjectValue = eligibleProjects.reduce(
-  (sum, project) =>
-    sum + Number(project.total_amount || 0),
-  0
-);
-
-const eligiblePlantCost = (usedData || []).reduce(
-  (sum, item) => {
-    const projectNo = String(item.project_no || "")
-      .trim()
-      .toLowerCase();
-
-    if (!eligibleProjectNos.has(projectNo)) {
+        .toLowerCase() !== "completed"
+    ) {
       return sum;
     }
 
-    return sum + Number(item.total_plant_cost || 0);
+    const projectCost = Number(
+      inventory?.total_plant_cost || 0
+    );
+
+    const projectValue = Number(
+      project.total_amount || 0
+    );
+
+    if (projectCost > 0) {
+      return sum + (projectValue - projectCost);
+    }
+
+    return sum;
   },
   0
 );
 
-setTotalProfit(
-  eligibleProjectValue - eligiblePlantCost
-);
+setTotalProfit(dashboardProfit);
 
 
       // ============================================================
@@ -473,8 +440,11 @@ function handleCloseModal() {
     items.reduce(
       (acc, item) => {
 
-        const key =
-          `${item.customer_id}_${item.plant_size}_${item.location}`;
+        const projectIdentity = item.project_no
+  ? `project_${String(item.project_no).trim().toLowerCase()}`
+  : `legacy_${item.plant_size}_${item.location}`;
+
+const key = `${item.customer_id}_${projectIdentity}`;
 
 
         // ------------------------------------------------------
@@ -1844,7 +1814,7 @@ return (
         </p>
 
         <p className="mt-2 text-xs font-medium text-white/80">
-          Projects with payment history only
+          Same calculation as Dashboard Profit
         </p>
       </div>
 
@@ -1966,12 +1936,12 @@ return (
 
                   {/* CUSTOMER */}
 
-                  <td className="border border-black px-3 py-2 text-center font-medium text-slate-800">
-                    {
-                      item.customers
-                        ?.customer_name ||
-                      "-"
-                    }
+                  <td
+                    className={item.plant_installation?.trim().toLowerCase() === "completed"
+                      ? "border border-black px-3 py-2 text-center font-semibold text-green-600"
+                      : "border border-black px-3 py-2 text-center font-semibold text-red-600"}
+                  >
+                    {item.customers?.customer_name || "-"}
                   </td>
 
 

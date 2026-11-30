@@ -32,6 +32,7 @@ const [editingEntryId, setEditingEntryId] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState("");
   const [plantSize, setPlantSize] = useState("");
   const [location, setLocation] = useState("");
+  const [installationStatus, setInstallationStatus] = useState("");
   const [quantities, setQuantities] = useState({});
   const [units, setUnits] = useState({});
 
@@ -192,6 +193,7 @@ const [editingEntryId, setEditingEntryId] = useState(null);
     setSelectedCustomer("");
     setPlantSize("");
     setLocation("");
+    setInstallationStatus("");
     setQuantities({});
     setUnits({});
   }
@@ -202,6 +204,7 @@ const [editingEntryId, setEditingEntryId] = useState(null);
   setSelectedCustomer(String(entry.customer_id));
   setPlantSize(entry.plant_size || "");
   setLocation(entry.location || "");
+  setInstallationStatus(entry.plant_installation || "");
 
   const savedQuantities = {};
   const savedUnits = {};
@@ -257,6 +260,11 @@ async function handleDelete(id) {
       return;
     }
 
+    if (!installationStatus) {
+      alert("Please select Plant Installation status.");
+      return;
+    }
+
     const usedProducts = products
       .map((product, index) => {
         const productKey = `${product.product_name}__${product.category}`;
@@ -293,6 +301,7 @@ async function handleDelete(id) {
     : null,
   plant_size: plantSize,
   location,
+  plant_installation: installationStatus,
   products: usedProducts,
 };
 
@@ -569,7 +578,7 @@ if (error) throw error;
 
             {/* CUSTOMER DETAILS */}
 
-            <div className="mb-5 grid grid-cols-1 gap-4 rounded-xl bg-white p-5 shadow-sm md:grid-cols-3">
+            <div className="mb-5 grid grid-cols-1 gap-4 rounded-xl bg-white p-5 shadow-sm md:grid-cols-4">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Customer Name
@@ -612,6 +621,22 @@ if (error) throw error;
                   placeholder="Auto-filled"
                   className="w-full rounded-lg border border-gray-300 bg-gray-100 p-2.5"
                 />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Plant Installation <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={installationStatus}
+                  onChange={(e) => setInstallationStatus(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-gray-300 bg-white p-2.5 outline-none focus:border-indigo-500"
+                >
+                  <option value="">Select</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Pending">Pending</option>
+                </select>
               </div>
             </div>
 

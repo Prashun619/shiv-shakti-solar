@@ -5,7 +5,7 @@ import {
 } from "./pdfTable";
 
 
-export function exportProjectPDF(projects = []) {
+export async function exportProjectPDF(projects = []) {
 
   // =====================================================
   // SORT PROJECTS BY PROJECT NUMBER
@@ -27,7 +27,7 @@ export function exportProjectPDF(projects = []) {
   // CREATE PDF
   // =====================================================
 
-  const doc = createReportPDF("Project Report");
+ const doc = await createReportPDF("Project Report");
 
   // =====================================================
   // NUMBER FORMAT

@@ -4,6 +4,9 @@ import jsPDF from "jspdf";
 import { applyPlugin } from "jspdf-autotable";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { getProjects } from "../services/projectsService";
+import { exportPlantInfoExcel } from "../services/reports/plantInfoExcel";
+import { exportPlantInfoPDF } from "../services/reports/plantInfoPDF";
 
 applyPlugin(jsPDF);
 
@@ -52,6 +55,7 @@ export default function Reports() {
   const [profit, setProfit] = useState([]);
   const [financeLedger, setFinanceLedger] = useState([]);
   const [investments, setInvestments] = useState([]);
+  const [plantInfo, setPlantInfo] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
 const [projectSummary, setProjectSummary] = useState({
@@ -76,6 +80,9 @@ useEffect(() => {
       return;
     }
 
+    if (selectedReport === "plantInfo") {
+  loadPlantInfo();
+}
     const {
       data: appUser,
       error
@@ -100,6 +107,7 @@ useEffect(() => {
 
     console.log("CURRENT APP USER:", appUser);
     console.log("CURRENT APP USER ERROR:", error);
+    
   }
 
   checkCurrentUser();
@@ -160,7 +168,165 @@ async function loadCustomers() {
 }
 
 
+/* ===========================
+   LOAD PROJECTS
+=========================== */
 
+async function loadProjects() {
+  try {
+    setLoading(true);
+
+    const data = await getProjects();
+
+    setProjects(data || []);
+  } catch (err) {
+    console.error("Projects Report Error:", err);
+    setProjects([]);
+  } finally {
+    setLoading(false);
+  }
+}
+
+/* ===========================
+   LOAD PLANT INFO
+=========================== */
+
+async function loadPlantInfo() {
+  try {
+    setLoading(true);
+
+    const [projectData, usedData] = await Promise.all([
+      getProjects(),
+      getUsedInventory(),
+    ]);
+
+    const projects = projectData || [];
+    const usedInventory = usedData || [];
+
+    // Group projects by customer
+    const projectsByCustomer = new Map();
+
+    projects.forEach((project) => {
+      const customerId = String(project.customer_id || "");
+      if (!customerId) return;
+
+      if (!projectsByCustomer.has(customerId)) {
+        projectsByCustomer.set(customerId, []);
+      }
+
+      projectsByCustomer.get(customerId).push(project);
+    });
+
+    // Identify Panel and Inverter products
+    const isProductType = (product, type) => {
+      const category = String(product.category || "").toLowerCase();
+      const name = String(product.product_name || "").toLowerCase();
+
+      return category.includes(type) || name.includes(type);
+    };
+
+    // Extract unique company names
+    const getCompanies = (products, type) => {
+      return [
+        ...new Set(
+          products
+            .filter((product) => isProductType(product, type))
+            .map((product) => String(product.company || "").trim())
+            .filter(Boolean)
+        ),
+      ];
+    };
+
+    // Extract unique serial numbers
+    const getSerials = (products, type) => {
+      const serials = [];
+
+      products
+        .filter((product) => isProductType(product, type))
+        .forEach((product) => {
+          const values = Array.isArray(product.serial_numbers)
+            ? product.serial_numbers
+            : product.serial_numbers
+              ? [product.serial_numbers]
+              : [];
+
+          values.forEach((serial) => {
+            const value = String(serial || "").trim();
+            if (value) serials.push(value);
+          });
+        });
+
+      return [...new Set(serials)];
+    };
+
+    // Build one report row for every project
+    const rows = projects.map((project) => {
+      const customerId = String(project.customer_id || "");
+      const projectNo = String(project.project_no || "").trim();
+      const customerProjects = projectsByCustomer.get(customerId) || [];
+
+      // Match used inventory without mixing different projects
+      const matchingEntries = usedInventory.filter((entry) => {
+        if (String(entry.customer_id || "") !== customerId) {
+          return false;
+        }
+
+        // Prefer an explicit project ID
+        if (entry.project_id) {
+          return String(entry.project_id) === String(project.id);
+        }
+
+        // Otherwise use an explicit project number
+        const inventoryProjectNo = String(entry.project_no || "")
+          .trim()
+          .toLowerCase();
+
+        if (inventoryProjectNo) {
+          return inventoryProjectNo === projectNo.toLowerCase();
+        }
+
+        // Customer-only matching is safe only for a single-project customer
+        return customerProjects.length === 1;
+      });
+
+      const products = matchingEntries.flatMap((entry) =>
+        Array.isArray(entry.products) ? entry.products : []
+      );
+
+      return {
+        project_no: project.project_no || "-",
+        customer_name: project.customers?.customer_name || "-",
+        plant_size: project.project_size || "-",
+
+        panel_company: getCompanies(products, "panel").join(", ") || "-",
+        inverter_company: getCompanies(products, "inverter").join(", ") || "-",
+
+        panel_serial_numbers: getSerials(products, "panel"),
+        inverter_serial_numbers: getSerials(products, "inverter"),
+      };
+    });
+
+    setPlantInfo(
+      rows.sort((a, b) =>
+        String(a.project_no).localeCompare(
+          String(b.project_no),
+          undefined,
+          {
+            numeric: true,
+            sensitivity: "base",
+          }
+        )
+      )
+    );
+
+    console.log("PLANT INFO FINAL ROWS:", rows.length, rows);
+  } catch (err) {
+    console.error("Plant Info Report Error:", err);
+    setPlantInfo([]);
+  } finally {
+    setLoading(false);
+  }
+}
 
 
 /* ===========================
@@ -330,6 +496,28 @@ const filteredProjects = useMemo(() => {
   });
 }, [projects, search]);
 
+/* ===========================
+   FILTERED PLANT INFO
+=========================== */
+
+const filteredPlantInfo = useMemo(() => {
+  const text = search.trim().toLowerCase();
+
+  return plantInfo.filter((row) =>
+    [
+      row.project_no,
+      row.customer_name,
+      row.plant_size,
+      row.panel_company,
+      row.inverter_company,
+      ...(row.panel_serial_numbers || []),
+      ...(row.inverter_serial_numbers || []),
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(text)
+  );
+}, [plantInfo, search]);
 
 /* ===========================
    FILTERED INVENTORY
@@ -2363,6 +2551,12 @@ const reports = [
     color: "amber",
   },
   {
+  id: "plantInfo",
+  title: "Plant Info",
+  icon: FolderKanban,
+  color: "green",
+},
+  {
     id: "profit",
     title: "Profit",
     icon: IndianRupee,
@@ -2447,6 +2641,12 @@ return (
 
         const Icon = report.icon;
 
+        console.log("PLANT INFO DEBUG:", {
+  totalRows: plantInfo.length,
+  filteredRows: filteredPlantInfo.length,
+  data: plantInfo,
+});
+
         return (
 
           <button
@@ -2458,6 +2658,7 @@ return (
               if (report.id === "customers") loadCustomers();
               if (report.id === "inventory") loadInventory();
               if (report.id === "payments") loadPayments();
+              if (report.id === "plantInfo") loadPlantInfo();
               if (report.id === "profit") loadProfit();
               if (report.id === "finance") loadFinanceLedger();
               if (report.id === "investment") loadInvestments();
@@ -2594,6 +2795,10 @@ if (selectedReport === "investment") {
 
 }
 
+if (selectedReport === "plantInfo") {
+  await exportPlantInfoExcel(filteredPlantInfo);
+}
+
   } catch(error) {
 
     console.error(
@@ -2657,6 +2862,10 @@ if (selectedReport === "investment") {
     filteredInvestments
   );
 
+}
+
+if (selectedReport === "plantInfo") {
+  await exportPlantInfoPDF(filteredPlantInfo);
 }
 
     } catch (error) {
@@ -3266,6 +3475,62 @@ if (selectedReport === "investment") {
 
   </div>
 
+)}
+
+{/* ================= PLANT INFO REPORT ================= */}
+
+{selectedReport === "plantInfo" && (
+  <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-lg bg-white">
+
+    <table className="min-w-full border-collapse border border-black text-sm">
+
+      <thead className="bg-emerald-700 text-white">
+        <tr>
+         <th className="border border-black p-3 text-center align-middle">S.No</th>
+<th className="border border-black p-3 text-center align-middle">Project No.</th>
+<th className="border border-black p-3 text-center align-middle">Customer Name</th>
+<th className="border border-black p-3 text-center align-middle">Plant Size</th>
+<th className="border border-black p-3 text-center align-middle">Panel Company</th>
+<th className="border border-black p-3 text-center align-middle">Panel Serial Numbers</th>
+<th className="border border-black p-3 text-center align-middle">Inverter Company</th>
+<th className="border border-black p-3 text-center align-middle">Inverter Serial Numbers</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {filteredPlantInfo.length === 0 ? (
+          <tr>
+            <td colSpan="8" className="border border-black p-6 text-center">
+              No Plant Information Found
+            </td>
+          </tr>
+        ) : (
+          filteredPlantInfo.map((row, index) => (
+            <tr key={`${row.project_no}-${index}`} className="hover:bg-emerald-50">
+
+             <td className="border border-black p-3 text-center align-middle">{index + 1}</td>
+<td className="border border-black p-3 text-center align-middle whitespace-nowrap">{row.project_no}</td>
+<td className="border border-black p-3 text-center align-middle">{row.customer_name}</td>
+<td className="border border-black p-3 text-center align-middle">
+  {row.plant_size && row.plant_size !== "-"
+    ? `${String(row.plant_size).replace(/\s*KW$/i, "").trim()} KW`
+    : "-"}
+</td>
+<td className="border border-black p-3 text-center align-middle">{row.panel_company}</td>
+<td className="border border-black p-3 text-center align-middle whitespace-pre-line">
+  {(row.panel_serial_numbers || []).join("\n") || "-"}
+</td>
+<td className="border border-black p-3 text-center align-middle">{row.inverter_company}</td>
+<td className="border border-black p-3 text-center align-middle whitespace-pre-line">
+  {(row.inverter_serial_numbers || []).join("\n") || "-"}
+</td>
+            </tr>
+          ))
+        )}
+      </tbody>
+
+    </table>
+  </div>
 )}
 
 {/* ================= INVENTORY REPORT ================= */}

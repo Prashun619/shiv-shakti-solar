@@ -302,8 +302,8 @@ function getPurchasedQuantity(row) {
   // stock is displayed/consumed in FEET.
   //
   // Example:
-  // 14 pieces × 9 ft = 126 ft
-  // 6 pieces × 21 ft = 126 ft
+  // 14 pieces Ã— 9 ft = 126 ft
+  // 6 pieces Ã— 21 ft = 126 ft
   // =====================================================
 
   if (name.includes("c channel")) {
@@ -380,8 +380,8 @@ function getInventoryCostPerUnit(row) {
 //
 // Example:
 //
-// 9ft  = ₹135.21 / ft
-// 21ft = ₹125.55 / ft
+// 9ft  = â‚¹135.21 / ft
+// 21ft = â‚¹125.55 / ft
 //
 // DO NOT divide by length_ft again.
 // ---------------------------------------------------
@@ -638,15 +638,17 @@ function enrichConsumptionRowsWithInventoryCost(
                     return;
                   }
 
+                  const savedUnitCost =
+                    allocation.unit_cost ??
+                    allocation.unit_price;
+
                   const unitCost =
-                    inventoryRow
-                      ? getInventoryCostPerUnit(
-                          inventoryRow
-                        )
-                      : num(
-                          allocation.unit_cost ||
-                          allocation.unit_price
-                        );
+                    savedUnitCost !== null &&
+                    savedUnitCost !== undefined
+                      ? num(savedUnitCost)
+                      : inventoryRow
+                        ? getInventoryCostPerUnit(inventoryRow)
+                        : 0;
 
                   weightedTotal +=
                     quantity *
@@ -763,7 +765,7 @@ if (
    * already returns TOTAL FEET
    *
    * Example:
-   * 14 pieces × 9ft = 126ft
+   * 14 pieces Ã— 9ft = 126ft
    *
    * Do NOT multiply by length again.
    */
@@ -1173,7 +1175,7 @@ function prepareInventoryRows(
       // Example:
       //
       // Purchase:
-      // 14 pieces × 9ft
+      // 14 pieces Ã— 9ft
       //
       // Total stock:
       // 126ft
@@ -1370,7 +1372,7 @@ export async function getLiveInventoryStock(
      *
      * Example:
      *
-     * 14 pieces × 9 ft
+     * 14 pieces Ã— 9 ft
      * = 126 ft
      *
      * Therefore we MUST NOT use
@@ -1938,7 +1940,7 @@ async function validateLiveStock(
      *
      * Example:
      *
-     * 14 pieces × 9 ft = 126 ft
+     * 14 pieces Ã— 9 ft = 126 ft
      *
      * available_quantity = 126
      *
@@ -2069,7 +2071,7 @@ function allocateFIFO(
      * Example:
      *
      * Oldest purchase:
-     * 14 × 9ft = 126ft
+     * 14 Ã— 9ft = 126ft
      *
      * Already used:
      * 108ft
@@ -2164,7 +2166,7 @@ function allocateFIFO(
 // COST PER FOOT
 // -----------------------------------------------
 //
-// inventory.unit_cost is already ₹ / ft.
+// inventory.unit_cost is already â‚¹ / ft.
 // Do NOT divide by sourceLength again.
 // -----------------------------------------------
 
@@ -2679,12 +2681,23 @@ if (
 // ADDITIONAL CHARGES
 // =====================================================
 
-function getAgreementCharges(form) {
-  return num(
-    form?.agreement_charges ??
-    form?.additional_charges?.agreement_charges ??
-    form?.AgreementCharges
+function getPlantSizeNumber(value) {
+  return Number(
+    String(value || "").replace(/[^0-9.]/g, "")
   );
+}
+
+function getFixedInstallationCharge(plantSize, fallback = 0) {
+  const size = getPlantSizeNumber(plantSize);
+
+  if (size === 3 || size === 3.5) return 4850;
+  if (size === 5) return 5500;
+
+  return num(fallback);
+}
+
+function getAgreementCharges(form) {
+  return 250;
 }
 
 function getAggregateCharges(
@@ -2905,6 +2918,21 @@ function buildPayload(
 ) {
 
   const agreement_charges = getAgreementCharges(form);
+
+  const installationCharges =
+    getFixedInstallationCharge(
+      form.plant_size,
+      form.installation_charges
+    );
+
+  const jeCharges = 3300;
+
+  const fixedForm = {
+    ...form,
+    agreement_charges,
+    installation_charges: installationCharges,
+    je_charges: jeCharges,
+  };
   
   const aggregateCharges =
     getAggregateCharges(
@@ -2947,6 +2975,9 @@ function buildPayload(
       form.location ||
       null,
 
+    plant_installation:
+      form.plant_installation || null,
+
     products,
 
     material_cost:
@@ -2964,14 +2995,10 @@ function buildPayload(
       aggregateCharges,
 
     installation_charges:
-      num(
-        form.installation_charges
-      ),
+      installationCharges,
 
     je_charges:
-      num(
-        form.je_charges
-      ),
+      jeCharges,
 
     load_extension_charges:
       num(
@@ -3003,7 +3030,7 @@ function buildPayload(
 
     total_plant_cost:
       calculateTotalPlantCost(
-        form,
+        fixedForm,
         materialCost
       ),
 
@@ -3017,6 +3044,258 @@ function buildPayload(
 }
 
 // =====================================================
+// DELETED PROJECT FIFO HISTORY
+// =====================================================
+
+async function getPendingFIFOHistory(form) {
+  const customerId = form?.customer_id;
+  const projectNo = String(form?.project_no || "").trim();
+
+  if (!customerId || !projectNo) {
+    return null;
+  }
+
+  // Do not restore history if this project already
+  // has an active consumption record.
+  const {
+    data: activeRecords,
+    error: activeError,
+  } = await supabase
+    .from("used_inventory")
+    .select("id")
+    .eq("customer_id", customerId)
+    .eq("project_no", projectNo)
+    .limit(1);
+
+  if (activeError) {
+    throw activeError;
+  }
+
+  if (activeRecords?.length) {
+    return null;
+  }
+
+  const {
+    data,
+    error,
+  } = await supabase
+    .from("used_inventory_fifo_history")
+    .select(
+      "original_record_id, original_record, restored_at"
+    )
+    .eq("customer_id", customerId)
+    .eq("project_no", projectNo)
+    .is("restored_at", null)
+    .order("archived_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data || null;
+}
+
+async function restoreArchivedFIFOProducts(
+  calculatedProducts,
+  history
+) {
+  const originalProducts =
+    Array.isArray(history?.original_record?.products)
+      ? history.original_record.products
+      : [];
+
+  if (!originalProducts.length) {
+    throw new Error(
+      "The deleted project's original material details were not found. FIFO history cannot be restored safely."
+    );
+  }
+
+  const inventoryRows = await getInventoryRows();
+  const consumptionRows = await getConsumptionRows();
+
+  const usedMap = buildFIFOUsedMap(consumptionRows);
+
+  const liveRows = prepareInventoryRows(
+    inventoryRows,
+    usedMap
+  );
+
+  const inventoryById = new Map(
+    liveRows.map((row) => [
+      String(row.id),
+      row,
+    ])
+  );
+
+  const matchedOriginalIndexes = new Set();
+  const reservedByInventoryId = new Map();
+
+  const restoredProducts = calculatedProducts.map(
+    (currentProduct) => {
+      const currentKey = getProductKey(currentProduct);
+      const currentQuantity =
+        getConsumptionQuantity(currentProduct);
+
+      const originalIndex = originalProducts.findIndex(
+        (original, index) =>
+          !matchedOriginalIndexes.has(index) &&
+          getProductKey(original) === currentKey
+      );
+
+      if (originalIndex === -1) {
+        throw new Error(
+          `The deleted project's original material list does not match. Missing original material: ${currentProduct.product_name}. Please use the same materials as before.`
+        );
+      }
+
+      const originalProduct = originalProducts[originalIndex];
+      matchedOriginalIndexes.add(originalIndex);
+
+      const originalQuantity =
+        getConsumptionQuantity(originalProduct);
+
+      if (
+        Math.abs(currentQuantity - originalQuantity) > 0.000001
+      ) {
+        throw new Error(
+          `Quantity for ${currentProduct.product_name} differs from the deleted record. Original: ${originalQuantity}; entered now: ${currentQuantity}. Enter the original quantity to restore its original purchase price.`
+        );
+      }
+
+      const originalAllocations =
+        Array.isArray(originalProduct.fifo_allocations)
+          ? originalProduct.fifo_allocations
+          : [];
+
+      // Products without saved FIFO allocations retain
+      // the normal FIFO calculation.
+      if (!originalAllocations.length) {
+        return currentProduct;
+      }
+
+      let restoredTotal = 0;
+      let restoredQuantity = 0;
+
+      const restoredAllocations = originalAllocations.map(
+        (allocation) => {
+          const inventoryId = String(
+            allocation.inventory_id || ""
+          );
+
+          const inventoryRow =
+            inventoryById.get(inventoryId);
+
+          if (!inventoryRow) {
+            throw new Error(
+              `The original inventory batch for ${currentProduct.product_name} no longer exists. The original FIFO price cannot be restored safely.`
+            );
+          }
+
+          if (
+            getProductKey(inventoryRow) !== currentKey
+          ) {
+            throw new Error(
+              `The original inventory batch does not match ${currentProduct.product_name}. FIFO restoration stopped to protect inventory records.`
+            );
+          }
+
+          const allocationQuantity =
+            num(allocation.quantity);
+
+          if (allocationQuantity <= 0) {
+            throw new Error(
+              `Invalid original FIFO quantity for ${currentProduct.product_name}.`
+            );
+          }
+
+          const alreadyReserved =
+            num(reservedByInventoryId.get(inventoryId));
+
+          const available =
+            Math.max(
+              num(inventoryRow.remaining_quantity) -
+                alreadyReserved,
+              0
+            );
+
+          if (
+            allocationQuantity > available + 0.000001
+          ) {
+            throw new Error(
+              `Original batch stock is insufficient for ${currentProduct.product_name}. Required: ${allocationQuantity}; available: ${available}. The original price cannot be restored without the original stock.`
+            );
+          }
+
+          reservedByInventoryId.set(
+            inventoryId,
+            alreadyReserved + allocationQuantity
+          );
+
+          const savedUnitCost =
+            allocation.unit_cost ??
+            allocation.unit_price;
+
+          const unitCost =
+            savedUnitCost !== null &&
+            savedUnitCost !== undefined
+              ? num(savedUnitCost)
+              : getInventoryCostPerUnit(inventoryRow);
+
+          const allocationTotal =
+            allocationQuantity * unitCost;
+
+          restoredTotal += allocationTotal;
+          restoredQuantity += allocationQuantity;
+
+          return {
+            ...allocation,
+            inventory_id: inventoryRow.id,
+            quantity: allocationQuantity,
+            unit_cost: unitCost,
+            unit_price: unitCost,
+            total: allocationTotal,
+          };
+        }
+      );
+
+      const weightedAverage =
+        restoredQuantity > 0
+          ? restoredTotal / restoredQuantity
+          : 0;
+
+      return {
+        ...currentProduct,
+        fifo_allocations: restoredAllocations,
+        total: restoredTotal,
+        unit_price: weightedAverage,
+        unit_cost: weightedAverage,
+      };
+    }
+  );
+
+  // Ensure no original material with FIFO allocations
+  // was omitted from the recreated consumption.
+  originalProducts.forEach((original, index) => {
+    const hasAllocations =
+      Array.isArray(original.fifo_allocations) &&
+      original.fifo_allocations.length > 0;
+
+    if (
+      hasAllocations &&
+      !matchedOriginalIndexes.has(index)
+    ) {
+      throw new Error(
+        `Original material ${original.product_name || "unknown"} is missing. Restore requires the same original materials.`
+      );
+    }
+  });
+
+  return restoredProducts;
+}
+
+// =====================================================
 // ADD USED INVENTORY
 // =====================================================
 
@@ -3024,50 +3303,40 @@ export async function addUsedInventory(
   form
 ) {
   const rawProducts =
-    Array.isArray(
-      form?.products
-    )
+    Array.isArray(form?.products)
       ? form.products
       : [];
 
-  if (
-    rawProducts.length ===
-    0
-  ) {
+  if (rawProducts.length === 0) {
     throw new Error(
       "At least one material is required."
     );
   }
 
-  // ---------------------------------------------------
-  // VALIDATE LIVE STOCK
-  // ---------------------------------------------------
-
   const validatedProducts =
-    await validateLiveStock(
-      rawProducts
-    );
+    await validateLiveStock(rawProducts);
 
-  // ---------------------------------------------------
-  // CALCULATE FIFO
-  // ---------------------------------------------------
+  // Normal FIFO remains the default for new projects.
+  let productsWithFIFO =
+    await calculateFIFOCost(validatedProducts);
 
-  const productsWithFIFO =
-    await calculateFIFOCost(
-      validatedProducts
-    );
+  // Check whether this exact customer/project has
+  // an archived consumption record.
+  const history =
+    await getPendingFIFOHistory(form);
 
-  // ---------------------------------------------------
-  // MATERIAL COST
-  // ---------------------------------------------------
+  if (history) {
+    productsWithFIFO =
+      await restoreArchivedFIFOProducts(
+        productsWithFIFO,
+        history
+      );
+  }
 
   const materialCost =
     productsWithFIFO.reduce(
       (sum, product) =>
-        sum +
-        num(
-          product.total
-        ),
+        sum + num(product.total),
       0
     );
 
@@ -3083,25 +3352,45 @@ export async function addUsedInventory(
     {
       payload,
       materialCost,
-      products:
-        productsWithFIFO,
+      restoredOriginalFIFO: Boolean(history),
+      products: productsWithFIFO,
     }
   );
 
   const {
     data,
     error,
-  } =
-    await supabase
-      .from("used_inventory")
-      .insert(
-        payload
-      )
-      .select()
-      .single();
+  } = await supabase
+    .from("used_inventory")
+    .insert(payload)
+    .select()
+    .single();
 
   if (error) {
     throw error;
+  }
+
+  // Mark history restored after successful insertion.
+  if (history?.original_record_id) {
+    const {
+      error: historyUpdateError,
+    } = await supabase
+      .from("used_inventory_fifo_history")
+      .update({
+        restored_at: new Date().toISOString(),
+      })
+      .eq(
+        "original_record_id",
+        history.original_record_id
+      )
+      .is("restored_at", null);
+
+    if (historyUpdateError) {
+      console.error(
+        "FIFO HISTORY RESTORE MARKER ERROR:",
+        historyUpdateError
+      );
+    }
   }
 
   await syncInventoryUsedQuantities();
@@ -3219,32 +3508,70 @@ export async function deleteUsedInventory(
     );
   }
 
+  // Fetch the complete record before deleting it.
+  const {
+    data: record,
+    error: fetchError,
+  } = await supabase
+    .from("used_inventory")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (fetchError) {
+    throw fetchError;
+  }
+
+  // Archive original products and FIFO allocations.
+  const customerId = record?.customer_id;
+  const projectNo = String(
+    record?.project_no || ""
+  ).trim();
+
+  if (customerId && projectNo) {
+    const {
+      error: archiveError,
+    } = await supabase
+      .from("used_inventory_fifo_history")
+      .upsert(
+        {
+          original_record_id: record.id,
+          customer_id: customerId,
+          project_no: projectNo,
+          original_record: record,
+          restored_at: null,
+        },
+        {
+          onConflict: "original_record_id",
+        }
+      );
+
+    if (archiveError) {
+      throw archiveError;
+    }
+  }
+
+  // Delete only after the archive succeeds.
   const {
     error,
   } = await supabase
     .from("used_inventory")
     .delete()
-    .eq(
-      "id",
-      id
-    );
+    .eq("id", id);
 
   if (error) {
     throw error;
   }
 
-  // ---------------------------------------------------
-  // SYNC INVENTORY ONLY WHEN REQUESTED
-  // ---------------------------------------------------
-
-  if (
-    !options.skipSync
-  ) {
+  // Recalculate usage from remaining records.
+  // This releases deleted quantities to Master Inventory.
+  if (!options.skipSync) {
     await syncInventoryUsedQuantities();
   }
 
   return true;
 }
+
 // =====================================================
 // SYNC INVENTORY USED QUANTITIES
 // =====================================================
@@ -3283,7 +3610,7 @@ async function syncInventoryUsedQuantities() {
         row.used_quantity
       );
 
-    // Nothing changed — skip this row completely.
+    // Nothing changed â€” skip this row completely.
     if (
       currentUsedQuantity ===
       usedQuantity

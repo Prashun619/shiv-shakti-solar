@@ -664,7 +664,7 @@ export async function deleteInvestment(id) {
 
 const EXPENSE_INVESTOR_NAMES = [
   "Prashun Dixit",
-  "Shaubhendu Dixit",
+  "Shubhendu Dixit",
   "Vipin Saxena",
 ];
 
@@ -757,6 +757,41 @@ export async function syncExpenseInvestment(
 
   // =====================================================
   // FIND EXISTING LINKED INVESTMENT
+
+    // Check whether this billing row already points to a manually
+    // created investment through source_id. Do not create another row.
+    const { data: billingLink, error: billingLinkError } = await supabase
+      .from("billing")
+      .select("source_id")
+      .eq("id", billingEntry.id)
+      .maybeSingle();
+
+    if (billingLinkError) {
+      throw billingLinkError;
+    }
+
+    const sourceInvestmentId =
+      billingEntry.source_id || billingLink?.source_id;
+
+    if (sourceInvestmentId) {
+      const {
+        data: sourceInvestment,
+        error: sourceInvestmentError,
+      } = await supabase
+        .from("investments")
+        .select("id")
+        .eq("id", sourceInvestmentId)
+        .maybeSingle();
+
+      if (sourceInvestmentError) {
+        throw sourceInvestmentError;
+      }
+
+      if (sourceInvestment && isExpenseInvestor(billingEntry.paid_by)) {
+        return;
+      }
+    }
+
   // =====================================================
 
   const {
