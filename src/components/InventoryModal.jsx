@@ -18,6 +18,7 @@ import {
   updateProductSerial,
   softDeleteProductSerial,
 } from "../services/serialManagementService";
+import SerialNumberScanner from "./SerialNumberScanner";
 
     // =====================================================
     // NORMAL INVENTORY PRODUCTS
@@ -2289,6 +2290,15 @@ function handleProductChange(
       }
       placeholder={"Enter one serial number per line\nExample:\nABC123456\nABC123457"}
       className="w-full rounded-lg border border-gray-300 bg-white p-3 text-sm font-mono focus:ring-2 focus:ring-indigo-400 focus:outline-none"
+    />
+    <SerialNumberScanner
+      onDetected={(serialText) =>
+        updateItem(
+          index,
+          "serial_input",
+          [item.serial_input, serialText].filter(Boolean).join("\n")
+        )
+      }
     />
 
     <button
