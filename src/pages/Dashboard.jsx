@@ -10,6 +10,7 @@ import {
   CircleCheckBig,
   AlertTriangle,
   TrendingUp,
+  UserRound,
 } from "lucide-react";
 
 import {
@@ -76,7 +77,8 @@ export default function Dashboard() {
     labels: [],
     revenue: [],
     projects: [],
-    status: [0, 0, 0, 0],
+    status: [0, 0],
+    capacity: 0,
   });
 
   /* =====================================================
@@ -373,13 +375,20 @@ export default function Dashboard() {
         }
       });
 
+      const installedCapacity =
+        projectList
+          .filter(
+            (p) => p.status === "Completed"
+          )
+          .reduce(
+            (sum, p) =>
+              sum + Number(p.project_size || 0),
+            0
+          );
+
       const projectStatusCounts = [
-        projectList.filter((p) => p.status === "Completed").length,
-        projectList.filter((p) => p.status === "Pending").length,
-        projectList.filter((p) => p.status === "Active").length,
-        projectList.filter(
-          (p) => !["Completed", "Pending", "Active"].includes(p.status)
-        ).length,
+        completedProjects,
+        pendingProjects,
       ];
 
       setDashboardCharts({
@@ -387,6 +396,7 @@ export default function Dashboard() {
         revenue: monthKeys.map((key) => revenueByMonth[key]),
         projects: monthKeys.map((key) => projectsByMonth[key]),
         status: projectStatusCounts,
+        capacity: installedCapacity,
       });
 
       /* =================================================
@@ -1073,7 +1083,7 @@ export default function Dashboard() {
         <div className="min-w-0 border-r border-white/20 pr-3">
 
           <div className="flex items-center gap-2">
-            <span className="text-xl text-cyan-300">▦</span>
+            <span className="text-xl text-cyan-300">📅</span>
             <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-200 sm:text-xs">
               Today
             </p>
@@ -1089,7 +1099,7 @@ export default function Dashboard() {
         <div className="text-right">
 
           <div className="flex items-center justify-end gap-2">
-            <span className="text-xl text-cyan-300">◷</span>
+            <span className="text-xl text-cyan-300">🕒</span>
             <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-200 sm:text-xs">
               Current Time
             </p>
@@ -1107,7 +1117,7 @@ export default function Dashboard() {
       <div className="mt-4 flex items-center gap-3 border-t border-white/20 pt-3">
 
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-400/20 text-lg text-cyan-200">
-          👤
+          <UserRound size={20} strokeWidth={2} />
         </div>
 
         <div>
@@ -1207,7 +1217,7 @@ export default function Dashboard() {
             <KpiCard
               title="Project Value"
               value={
-                `₹ ${formatIndianAmount(
+                `\u20B9 ${formatIndianAmount(
                   stats.projectValue
                 )}`
               }
@@ -1226,7 +1236,7 @@ export default function Dashboard() {
             <KpiCard
               title="Received"
               value={
-                `₹ ${formatIndianAmount(
+                `\u20B9 ${formatIndianAmount(
                   stats.received
                 )}`
               }
@@ -1245,7 +1255,7 @@ export default function Dashboard() {
             <KpiCard
               title="Pending Amount"
               value={
-                `₹ ${formatIndianAmount(
+                `\u20B9 ${formatIndianAmount(
                   stats.pending
                 )}`
               }
@@ -1265,7 +1275,7 @@ export default function Dashboard() {
             <KpiCard
               title="Profit"
               value={
-                `₹ ${formatIndianAmount(
+                `\u20B9 ${formatIndianAmount(
                   stats.profit
                 )}`
               }
@@ -1433,7 +1443,7 @@ export default function Dashboard() {
                   truncate
                 "
               >
-                ₹ {formatIndianAmount(stats.customerPayment)}
+                {String.fromCharCode(0x20B9)} {formatIndianAmount(stats.customerPayment)}
               </h3>
 
             </div>
@@ -1505,7 +1515,7 @@ export default function Dashboard() {
                   truncate
                 "
               >
-                ₹ {formatIndianAmount(stats.plantCost)}
+                {String.fromCharCode(0x20B9)} {formatIndianAmount(stats.plantCost)}
               </h3>
 
             </div>
@@ -1577,7 +1587,7 @@ export default function Dashboard() {
                   truncate
                 "
               >
-                ₹ {formatIndianAmount(stats.dealerPayment)}
+                {String.fromCharCode(0x20B9)} {formatIndianAmount(stats.dealerPayment)}
               </h3>
 
             </div>
@@ -1649,7 +1659,7 @@ export default function Dashboard() {
                   truncate
                 "
               >
-                ₹ {formatIndianAmount(stats.expense)}
+                {String.fromCharCode(0x20B9)} {formatIndianAmount(stats.expense)}
               </h3>
 
             </div>
@@ -1721,7 +1731,7 @@ export default function Dashboard() {
                   truncate
                 "
               >
-                ₹ {formatIndianAmount(stats.investment)}
+                {String.fromCharCode(0x20B9)} {formatIndianAmount(stats.investment)}
               </h3>
 
             </div>
@@ -1788,38 +1798,95 @@ export default function Dashboard() {
             <h3 className="text-lg font-bold text-slate-800">
               Project Status
             </h3>
-            <p className="mb-4 text-xs text-slate-500">
+
+            <p className="mb-3 text-xs text-slate-500">
               Distribution of all projects
             </p>
 
-            <div className="h-72">
+            <div className="relative mx-auto h-56 max-w-xs">
               <Doughnut
                 data={{
-                  labels: ["Completed", "Pending", "Active", "Other"],
+                  labels: ["Completed", "Pending"],
                   datasets: [{
                     data: dashboardCharts.status,
                     backgroundColor: [
                       "#16a34a",
                       "#f59e0b",
-                      "#2563eb",
-                      "#94a3b8",
                     ],
-                    borderWidth: 2,
+                    borderWidth: 3,
                     borderColor: "#ffffff",
+                    hoverOffset: 7,
                   }],
                 }}
                 options={{
                   responsive: true,
                   maintainAspectRatio: false,
-                  cutout: "65%",
+                  cutout: "72%",
                   plugins: {
-                    legend: { position: "bottom" },
+                    legend: {
+                      display: false,
+                    },
                   },
                 }}
               />
+
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-xs font-medium text-slate-500">
+                  Total Projects
+                </span>
+                <span className="text-3xl font-bold text-slate-800">
+                  {stats.projects}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              {[
+                {
+                  label: "Completed",
+                  count: dashboardCharts.status[0],
+                  color: "#16a34a",
+                },
+                {
+                  label: "Pending",
+                  count: dashboardCharts.status[1],
+                  color: "#f59e0b",
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-start gap-3"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: item.color,
+                      }}
+                    />
+                    <span className="text-sm text-slate-600">
+                      {item.label}
+                    </span>
+                  </div>
+
+                  <span className="text-sm font-bold text-slate-800">
+                    {item.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-slate-600">
+                  ⚡ Installed Capacity
+                </span>
+                <span className="text-lg font-bold text-slate-800">
+                  {dashboardCharts.capacity.toFixed(1)} kW
+                </span>
+              </div>
             </div>
           </div>
-
           {/* MONTHLY PROJECT GROWTH */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="text-lg font-bold text-slate-800">
@@ -1926,3 +1993,5 @@ export default function Dashboard() {
 
   );
 }
+
+

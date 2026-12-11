@@ -266,8 +266,8 @@ export async function exportInventoryCSV(
 // ---------------------------------------------------
 
 
-sheet.mergeCells("A1:K1");
-sheet.mergeCells("A2:K2");
+sheet.mergeCells("A1:L1");
+sheet.mergeCells("A2:L2");
 
 
 
@@ -456,6 +456,7 @@ sheet.getRow(2).height = 28;
     sheet.addRow([
       "S.No",
       "Product",
+      "Supplier",
       "Category",
       "Quantity",
       "Unit",
@@ -529,6 +530,8 @@ sheet.getRow(2).height = 28;
           getProductName(
             item
           ),
+
+          item.supplier || "",
 
           item.category ||
             "",
@@ -604,6 +607,7 @@ sheet.getRow(2).height = 28;
   const widths = [
     8,  // S.No
     34, // Product
+    24, // Supplier
     18, // Category
     12, // Quantity
     10, // Unit

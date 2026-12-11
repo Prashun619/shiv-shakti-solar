@@ -237,6 +237,32 @@ async function loadPlantInfo() {
       ];
     };
 
+    // Extract unique product specifications and models
+    const getProductValues = (products, type, field) => {
+      return [
+        ...new Set(
+          products
+            .filter((product) => isProductType(product, type))
+            .flatMap((product) => {
+              if (field === "inverter_model") {
+                return [
+                  product.inverter_model,
+                  ...(Array.isArray(product.inverter_models)
+                    ? product.inverter_models
+                    : []),
+                ];
+              }
+
+              return Array.isArray(product[field])
+                ? product[field]
+                : [product[field]];
+            })
+            .map((value) => String(value || "").trim())
+            .filter(Boolean)
+        ),
+      ];
+    };
+
     // Extract unique serial numbers
     const getSerials = (products, type) => {
       const serials = [];
@@ -300,6 +326,12 @@ async function loadPlantInfo() {
 
         panel_company: getCompanies(products, "panel").join(", ") || "-",
         inverter_company: getCompanies(products, "inverter").join(", ") || "-",
+
+        panel_specification:
+          getProductValues(products, "panel", "specification").join(", ") || "-",
+
+        inverter_model:
+          getProductValues(products, "inverter", "inverter_model").join(", ") || "-",
 
         panel_serial_numbers: getSerials(products, "panel"),
         inverter_serial_numbers: getSerials(products, "inverter"),
@@ -510,6 +542,8 @@ const filteredPlantInfo = useMemo(() => {
       row.plant_size,
       row.panel_company,
       row.inverter_company,
+      row.panel_specification,
+      row.inverter_model,
       ...(row.panel_serial_numbers || []),
       ...(row.inverter_serial_numbers || []),
     ]
@@ -3051,6 +3085,9 @@ if (selectedReport === "plantInfo") {
             <th className="border border-black p-3 text-center">
               Total Project Value
             </th>
+            <th className="border border-black p-3 text-center">
+  Total Material Cost
+</th>
 
             <th className="border border-black p-3 text-center">
               Total Received
@@ -3109,6 +3146,17 @@ if (selectedReport === "plantInfo") {
                 )
                 .toLocaleString("en-IN")}
             </td>
+
+            <td className="border border-black p-3 text-center font-bold text-orange-700">
+  ₹{" "}
+  {filteredCustomers
+    .reduce(
+      (sum, customer) =>
+        sum + Number(customer.material_cost || 0),
+      0
+    )
+    .toLocaleString("en-IN")}
+</td>
 
             <td className="border border-black p-3 text-center font-bold text-green-700">
               ₹{" "}
@@ -3195,6 +3243,10 @@ if (selectedReport === "plantInfo") {
             </th>
 
             <th className="border border-black p-3 text-center">
+  Material Cost
+</th>
+
+            <th className="border border-black p-3 text-center">
               Received
             </th>
 
@@ -3217,7 +3269,7 @@ if (selectedReport === "plantInfo") {
             <tr>
 
               <td
-                colSpan="10"
+                colSpan="11"
                 className="border border-black text-center py-6"
               >
                 No Customers Found
@@ -3313,6 +3365,15 @@ if (selectedReport === "plantInfo") {
                         "en-IN"
                       )}
                     </td>
+
+                    {/* MATERIAL COST */}
+
+<td className="border border-black p-3 text-center font-semibold text-orange-700">
+  ₹{" "}
+  {Number(customer.material_cost || 0).toLocaleString(
+    "en-IN"
+  )}
+</td>
 
                     {/* RECEIVED */}
 
@@ -3491,8 +3552,10 @@ if (selectedReport === "plantInfo") {
 <th className="border border-black p-3 text-center align-middle">Customer Name</th>
 <th className="border border-black p-3 text-center align-middle">Plant Size</th>
 <th className="border border-black p-3 text-center align-middle">Panel Company</th>
+<th className="border border-black p-3 text-center align-middle">Panel Specification</th>
 <th className="border border-black p-3 text-center align-middle">Panel Serial Numbers</th>
 <th className="border border-black p-3 text-center align-middle">Inverter Company</th>
+<th className="border border-black p-3 text-center align-middle">Inverter Model</th>
 <th className="border border-black p-3 text-center align-middle">Inverter Serial Numbers</th>
         </tr>
       </thead>
@@ -3500,7 +3563,7 @@ if (selectedReport === "plantInfo") {
       <tbody>
         {filteredPlantInfo.length === 0 ? (
           <tr>
-            <td colSpan="8" className="border border-black p-6 text-center">
+            <td colSpan="10" className="border border-black p-6 text-center">
               No Plant Information Found
             </td>
           </tr>
@@ -3517,10 +3580,12 @@ if (selectedReport === "plantInfo") {
     : "-"}
 </td>
 <td className="border border-black p-3 text-center align-middle">{row.panel_company}</td>
+<td className="border border-black p-3 text-center align-middle">{row.panel_specification}</td>
 <td className="border border-black p-3 text-center align-middle whitespace-pre-line">
   {(row.panel_serial_numbers || []).join("\n") || "-"}
 </td>
 <td className="border border-black p-3 text-center align-middle">{row.inverter_company}</td>
+<td className="border border-black p-3 text-center align-middle">{row.inverter_model}</td>
 <td className="border border-black p-3 text-center align-middle whitespace-pre-line">
   {(row.inverter_serial_numbers || []).join("\n") || "-"}
 </td>

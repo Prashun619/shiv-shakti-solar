@@ -37,7 +37,13 @@ const services = [
   permission: null,
   icon: "agreement",
 },
-
+  {
+    title: "Letterhead & Documents",
+    description: "Create, paste, preview, and print company documents.",
+    path: "/letterhead-documents",
+    permission: null,
+    icon: "documents",
+  },
 ];
 
 export default function CustomerService({ currentUser }) {
@@ -47,9 +53,13 @@ export default function CustomerService({ currentUser }) {
     return Boolean(currentUser?.[permission]);
   };
 
-  const availableServices = services.filter((service) =>
-    hasPermission(service.permission)
-  );
+  const availableServices = services.filter((service) => {
+    if (service.path === "/letterhead-documents") {
+      return currentUser?.role === "Admin";
+    }
+
+    return hasPermission(service.permission);
+  });
 
   return (
     <div className="space-y-6">
@@ -100,7 +110,12 @@ export default function CustomerService({ currentUser }) {
         link: "text-orange-700",
         glow: "bg-orange-400/20 group-hover:bg-orange-400/40",
       },
-      material: {
+      documents: {
+        card: "border-blue-200 bg-gradient-to-br from-sky-50 via-white to-indigo-100 hover:border-blue-400",
+        title: "text-blue-800 group-hover:text-blue-600",
+        link: "text-blue-700",
+        glow: "bg-blue-400/20 group-hover:bg-blue-400/40",
+      },      material: {
   card: "border-teal-200 bg-gradient-to-br from-teal-50 via-white to-emerald-100 hover:border-teal-400",
   title: "text-teal-800 group-hover:text-teal-600",
   link: "text-teal-700",

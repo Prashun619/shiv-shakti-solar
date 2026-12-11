@@ -19,9 +19,17 @@ function getProductKey(product) {
       product?.name
     );
 
-      const normalizedSpecification =
+  const normalizedSpecification =
     cleanText(product?.specification)
       .replace(/\s+/g, "")
+      .toLowerCase();
+
+  const normalizedInverterModel =
+    cleanText(
+      product?.inverter_model ||
+      product?.inverter_models?.[0]
+    )
+      .replace(/\s+/g, " ")
       .toLowerCase();
 
   // =====================================================
@@ -69,11 +77,17 @@ function getProductKey(product) {
     category === "panel" ||
     category === "inverter"
   ) {
-    return [
+    const identity = [
       category,
       cleanText(product?.company),
       normalizedSpecification
-    ]
+    ];
+
+    if (category === "inverter") {
+      identity.push(normalizedInverterModel);
+    }
+
+    return identity
       .join("|")
       .toLowerCase();
   }
@@ -324,6 +338,9 @@ export async function getMasterInventory() {
 
         specification:
           specification,
+
+        inverter_model:
+          cleanText(row.inverter_model),
 
         length_ft:
           row.length_ft ??

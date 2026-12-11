@@ -52,7 +52,7 @@ export async function exportProjectExcel(projects) {
   // Company Title
   // =====================================
 
-  sheet.mergeCells("A1:H1");
+  sheet.mergeCells("A1:I1");
 
   const company = sheet.getCell("A1");
 
@@ -78,7 +78,7 @@ export async function exportProjectExcel(projects) {
   // Report Title
   // =====================================
 
- sheet.mergeCells("A2:H2");
+ sheet.mergeCells("A2:I2");
 
   const title = sheet.getCell("A2");
 
@@ -247,7 +247,7 @@ export async function exportCustomerExcel(customers) {
   // Company Title
   // ===============================
 
-  sheet.mergeCells("A1:H1");
+  sheet.mergeCells("A1:I1");
 
   const company = sheet.getCell("A1");
 
@@ -276,7 +276,7 @@ export async function exportCustomerExcel(customers) {
   // Report Title
   // ===============================
 
-  sheet.mergeCells("A2:H2");
+  sheet.mergeCells("A2:I2");
 
   const title = sheet.getCell("A2");
 
@@ -346,15 +346,16 @@ export async function exportCustomerExcel(customers) {
   // ===============================
 
   const customerHeaderRow = sheet.addRow([
-  "S.No",
-"Project No",
-"Customer",
-"Plant Size",
-"Status",
-"Total Amount",
-"Received",
-"Balance",
-]);
+    "S.No",
+    "Project No",
+    "Customer",
+    "Plant Size",
+    "Status",
+    "Total Project Value",
+    "Material Cost",
+    "Received",
+    "Balance",
+  ]);
 
 
   customerHeaderRow.eachCell(cell => {
@@ -367,38 +368,34 @@ export async function exportCustomerExcel(customers) {
   // Customer Data
   // ===============================
 
-  customers.forEach((customer,index)=>{
+    customers.forEach((customer, index) => {
+    const totalAmount = Number(
+      customer.total_amount ?? customer.total_cost ?? 0
+    );
 
+    const received = Number(customer.received || 0);
+
+    const remaining =
+      customer.remaining !== undefined &&
+      customer.remaining !== null
+        ? Number(customer.remaining)
+        : totalAmount - received;
 
     const row = sheet.addRow([
-
       index + 1,
-
+      customer.project_no || "",
       customer.customer_name || "",
-
-      customer.mobile || "",
-
-      customer.email || "",
-
-      customer.address || "",
-
-      customer.location || "",
-
-      customer.plant_size || "",
-
-      customer.payment_type || "",
-
+      customer.plant_size || customer.project_size || "",
+      customer.status || "",
+      totalAmount,
+      Number(customer.material_cost || 0),
+      received,
+      remaining,
     ]);
 
-
-
-    row.eachCell(cell=>{
-
+    row.eachCell((cell) => {
       styleCell(cell);
-
     });
-
-
   });
 
 

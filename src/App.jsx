@@ -7,6 +7,7 @@ import { Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PlantCosting from "./pages/PlantCosting";
 import CustomerService from "./pages/CustomerService";
+import LetterheadDocuments from "./pages/LetterheadDocuments";
 import WorkCompletionReport from "./pages/WorkCompletionReport";
 import WorkCompletionReportForm from "./pages/WorkCompletionReportForm";
 
@@ -26,6 +27,7 @@ import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import MasterInventory from "./pages/MasterInventory";
 import Inventory from "./pages/Inventory";
+import PanelInverterManagement from "./pages/PanelInverterManagement";
 import UsedInventory from "./pages/UsedInventory";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
@@ -622,6 +624,17 @@ border-[#CBD5E1]
               )}
 
 
+              {hasPermission("inventory") && (
+                <NavLink
+                  to="/panel-inverter-management"
+                  title="Panel & Inverter Stock"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={sidebarLinkClass}
+                >
+                  <SidebarIcon type="inventory" />
+                  <span>Panel & Inverter Stock</span>
+                </NavLink>
+              )}
               {/* ==================================================
                   MATERIAL CONSUMPTION
               ================================================== */}
@@ -942,6 +955,19 @@ border-[#CBD5E1]
   }
 />
 
+<Route
+  path="/letterhead-documents"
+  element={
+    <ProtectedRoute>
+      {currentUser?.role === "Admin" ? (
+        <LetterheadDocuments currentUser={currentUser} />
+      ) : (
+        <Navigate to="/" replace />
+      )}
+    </ProtectedRoute>
+  }
+/>
+
               {/* ==================================================
                   CUSTOMERS
               ================================================== */}
@@ -988,6 +1014,14 @@ border-[#CBD5E1]
                   MATERIAL CONSUMPTION
               ================================================== */}
 
+              <Route
+                path="/panel-inverter-management"
+                element={
+                  <ProtectedRoute permission="inventory">
+                    <PanelInverterManagement />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/used-inventory"
                 element={

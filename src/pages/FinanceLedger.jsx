@@ -1628,7 +1628,16 @@ async function handleBulkDelete() {
                   text-white
                 "
               >
-                <tr>
+                {selectedBlock === "customer" && (
+  <tr>
+    <th className="px-3 py-2 text-center text-sm border border-black">Project No.</th>
+    <th className="px-3 py-2 text-center text-sm border border-black">Date</th>
+    <th className="px-3 py-2 text-center text-sm border border-black">Paid By</th>
+    <th className="px-3 py-2 text-center text-sm border border-black">Mode</th>
+    <th className="px-3 py-2 text-center text-sm border border-black">Amount</th>
+  </tr>
+)}
+{selectedBlock !== "customer" && (<tr>
                   <th className="px-3 py-2 text-center text-sm border border-black">
                     Date
                   </th>
@@ -1643,9 +1652,11 @@ async function handleBulkDelete() {
     : "Transaction Type"}
 </th>
 
-                  <th className="px-3 py-2 text-center text-sm border border-black">
-                    Mode
-                  </th>
+                  {selectedBlock !== "dealer" && selectedBlock !== "expense" && (
+  <th className="px-3 py-2 text-center text-sm border border-black">
+    Mode
+  </th>
+)}
 
                   <th className="px-3 py-2 text-center text-sm border border-black">
                     Payment Type
@@ -1670,14 +1681,14 @@ async function handleBulkDelete() {
 )}
 
                   
-                </tr>
+                </tr>)}
               </thead>
 
               <tbody>
                 {loading ? (
                   <tr>
                     <td
-  colSpan={selectedBlock === "expense" || selectedBlock === "dealer" ? 8 : 7 }
+  colSpan={selectedBlock === "expense" ? 7 : 7 }
   className="
     text-center
     py-6
@@ -1693,7 +1704,7 @@ async function handleBulkDelete() {
                   0 ? (
                   <tr>
                     <td
-                      colSpan={selectedBlock === "expense" ? 8 : 7}
+                      colSpan={selectedBlock === "expense" ? 7 : 7}
                       className="
                         text-center
                         py-6
@@ -1716,9 +1727,30 @@ async function handleBulkDelete() {
                           whitespace-nowrap
                         "
                       >
-                        {/* DATE */}
-
-                        <td
+                        {selectedBlock === "customer" ? (
+  <>
+    <td className="px-3 py-2 text-sm text-center border border-black whitespace-nowrap">
+      <button
+        type="button"
+        onClick={() => openTransactionView(item)}
+        className="font-semibold text-blue-700 hover:text-blue-900 hover:bg-blue-50 px-2 py-1 rounded cursor-pointer"
+      >
+        {item.project_no || "-"}
+      </button>
+    </td>
+    <td className="px-3 py-2 text-sm text-center border border-black whitespace-nowrap">
+      {item.date
+        ? new Date(item.date)
+            .toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })
+            .replaceAll(" ", "-")
+        : "-"}
+    </td>
+  </>
+) : (<td
   className="
     px-3
     py-2
@@ -1763,7 +1795,7 @@ async function handleBulkDelete() {
           )
       : "-"}
   </button>
-</td>
+</td>)}
 
                         {/* PAID BY */}
 
@@ -1782,8 +1814,7 @@ async function handleBulkDelete() {
                             "-"}
                         </td>
 
-                       {/* TRANSACTION TYPE */}
-
+                       {selectedBlock !== "customer" && (
 <td
   className="
     px-3
@@ -1800,27 +1831,29 @@ async function handleBulkDelete() {
   ? item.company || "-"
   : item.type || "-"}
 </td>
+)}
 
-                        {/* MODE */}
+                        {selectedBlock !== "dealer" && selectedBlock !== "expense" && (
+  <>
+    {/* MODE */}
+    <td
+      className="
+        px-3
+        py-2
+        text-sm
+        text-center
+        border
+        border-black
+        whitespace-nowrap
+      "
+    >
+      {item.payment_mode || "-"}
+    </td>
+  </>
+)}
 
-                        <td
-                          className="
-                            px-3
-                            py-2
-                            text-sm
-                            text-center
-                            border
-                            border-black
-                            whitespace-nowrap
-                          "
-                        >
-                          {item.payment_mode ||
-                            "-"}
-                        </td>
-
-                        {/* PAYMENT TYPE */}
-
-                        <td
+                        {selectedBlock !== "customer" && (
+<td
                           className={`
                             px-3
                             py-2
@@ -1843,6 +1876,7 @@ async function handleBulkDelete() {
                             ? "Credit"
                             : "Debit"}
                         </td>
+)}
 
                         {/* AMOUNT */}
 
@@ -1869,8 +1903,7 @@ async function handleBulkDelete() {
                           )}
                         </td>
 
-                      {/* DESCRIPTION */}
-
+                      {selectedBlock !== "customer" && (
 <td
   className="
     px-3
@@ -1884,6 +1917,7 @@ async function handleBulkDelete() {
 >
   {item.remarks || "-"}
 </td>
+)}
 
 {/* ACTION */}
 

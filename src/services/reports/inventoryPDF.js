@@ -356,60 +356,18 @@ export async function exportInventoryPDF(
   // ===================================================
 
   const columns = [
-    {
-      title: "S.No",
-      width: 12,
-    },
-
-    {
-      title: "Product",
-      width: 48,
-    },
-
-    {
-      title: "Category",
-      width: 24,
-    },
-
-    {
-      title: "Quantity",
-      width: 20,
-    },
-
-    {
-      title: "Unit",
-      width: 15,
-    },
-
-    {
-      title: "Price",
-      width: 25,
-    },
-
-    {
-      title: "GST %",
-      width: 18,
-    },
-
-    {
-      title: "Total GST",
-      width: 28,
-    },
-
-    {
-      title: "Transportation",
-      width: 30,
-    },
-
-    {
-      title: "Total",
-      width: 30,
-    },
-
-    {
-      title: "Unit Price",
-      width: 30,
-    },
+    { title: "S.No", width: 10 },
+    { title: "Product", width: 42 },
+    { title: "Supplier", width: 28 },
+    { title: "Category", width: 20 },
+    { title: "Quantity", width: 17 },
+    { title: "Unit", width: 12 },
+    { title: "Price", width: 22 },
+    { title: "GST %", width: 14 },
+    { title: "Total GST", width: 23 },
+    { title: "Transportation", width: 25 },
+    { title: "Total", width: 22 },
+    { title: "Unit Price", width: 22 },
   ];
 
   // ===================================================
@@ -442,6 +400,8 @@ export async function exportInventoryPDF(
           ),
 
           productName,
+
+          item.supplier || "",
 
           item.category || "",
 

@@ -221,6 +221,13 @@ export function exportCustomerPDF(
       0
     );
 
+      const totalMaterialCost =
+    customers.reduce(
+      (sum, customer) =>
+        sum + num(customer.material_cost),
+      0
+    );
+
   const totalReceived =
     customers.reduce(
       (sum, customer) =>
@@ -262,12 +269,13 @@ export function exportCustomerPDF(
   doc.autoTable({
     startY: 34,
 
-    head: [
+       head: [
       [
         "Total Customers",
         "Cash Customers",
         "Finance Customers",
         "Total Project Value",
+        "Total Material Cost",
         "Total Received",
         "Total Pending Amount",
       ],
@@ -278,15 +286,10 @@ export function exportCustomerPDF(
         String(totalCustomers),
         String(cashCustomers),
         String(financeCustomers),
-        `Rs. ${formatAmount(
-          totalProjectValue
-        )}`,
-        `Rs. ${formatAmount(
-          totalReceived
-        )}`,
-        `Rs. ${formatAmount(
-          totalPending
-        )}`,
+        `Rs. ${formatAmount(totalProjectValue)}`,
+        `Rs. ${formatAmount(totalMaterialCost)}`,
+        `Rs. ${formatAmount(totalReceived)}`,
+        `Rs. ${formatAmount(totalPending)}`,
       ],
     ],
 
@@ -386,24 +389,27 @@ export function exportCustomerPDF(
             customer.plant_size
         ),
 
-        // 8. Total Cost
+                // 8. Total Cost
+        formatAmount(totalCost),
+
+        // 9. Material Cost
         formatAmount(
-          totalCost
+          num(customer.material_cost)
         ),
 
-        // 9. Received
-        formatAmount(
-          received
-        ),
+        // 10. Received
+formatAmount(
+  received
+),
 
-        // 10. Remaining
-        formatAmount(
-          remaining
-        ),
+// 11. Remaining
+formatAmount(
+  remaining
+),
 
-        // 11. Status
-        customer.status ||
-          "",
+// 12. Status
+customer.status ||
+  "",
       ];
     }
   );
@@ -416,7 +422,7 @@ export function exportCustomerPDF(
     startY:
       summaryEndY + 8,
 
-    head: [
+        head: [
       [
         "S.No",
         "Project No",
@@ -426,6 +432,7 @@ export function exportCustomerPDF(
         "Payment Type",
         "Plant Size",
         "Total Cost",
+        "Material Cost",
         "Received",
         "Remaining",
         "Status",
@@ -468,61 +475,19 @@ export function exportCustomerPDF(
     // COLUMN WIDTHS
     // =================================================
 
-    columnStyles: {
-      // S.No
-      0: {
-        cellWidth: 10,
-      },
-
-      // Project No
-      1: {
-        cellWidth: 24,
-      },
-
-      // Customer Name
-      2: {
-        cellWidth: 35,
-      },
-
-      // Mobile
-      3: {
-        cellWidth: 22,
-      },
-
-      // Vendor Name
-      4: {
-        cellWidth: 28,
-      },
-
-      // Payment Type
-      5: {
-        cellWidth: 24,
-      },
-
-      // Plant Size
-      6: {
-        cellWidth: 18,
-      },
-
-      // Total Cost
-      7: {
-        cellWidth: 25,
-      },
-
-      // Received
-      8: {
-        cellWidth: 25,
-      },
-
-      // Remaining
-      9: {
-        cellWidth: 25,
-      },
-
-      // Status
-      10: {
-        cellWidth: 20,
-      },
+        columnStyles: {
+      0: { cellWidth: 10 }, // S.No
+      1: { cellWidth: 22 }, // Project No
+      2: { cellWidth: 32 }, // Customer Name
+      3: { cellWidth: 22 }, // Mobile
+      4: { cellWidth: 25 }, // Vendor Name
+      5: { cellWidth: 22 }, // Payment Type
+      6: { cellWidth: 18 }, // Plant Size
+      7: { cellWidth: 25 }, // Total Cost
+      8: { cellWidth: 22 }, // Material Cost
+      9: { cellWidth: 25 }, // Received
+      10: { cellWidth: 25 }, // Remaining
+      11: { cellWidth: 20 }, // Status
     },
 
     // =================================================
@@ -535,7 +500,7 @@ export function exportCustomerPDF(
 
       if (
         data.section === "body" &&
-        data.column.index === 10
+        data.column.index === 11
       ) {
         const status =
           String(

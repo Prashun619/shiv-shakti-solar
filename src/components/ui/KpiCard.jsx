@@ -5,6 +5,7 @@ export default function KpiCard({
   subtitle,
   color = "blue",
   trend = "up",
+  centered = false,
 }) {
   const themes = {
     purple: {
@@ -67,9 +68,9 @@ export default function KpiCard({
 
       {/* Content */}
 
-      <div className="relative flex items-center justify-between h-full">
+      <div className={`relative flex h-full ${centered ? "flex-col items-center justify-center text-center gap-1" : "items-center justify-between"}`}>
 
-        <div className="min-w-0">
+        <div className={centered ? "min-w-0 w-full text-center" : "min-w-0"}>
 
           <p className="
             text-[11px]
@@ -115,7 +116,7 @@ export default function KpiCard({
               h-8
               w-8
               shrink-0
-              ml-3
+              ${centered ? "" : "ml-3"}
               items-center
               justify-center
               rounded-lg

@@ -301,8 +301,8 @@ Deno.serve(async (req) => {
           investments:
             investments ?? false,
 
-          invoices:
-            invoices ?? false,
+          invoices: invoices ?? false,
+
         });
 
     // =====================================================

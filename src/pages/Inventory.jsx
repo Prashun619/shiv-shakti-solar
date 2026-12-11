@@ -363,11 +363,11 @@ export default function Inventory() {
 
     {/* TOTAL PURCHASE VALUE */}
     <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-3 shadow-lg backdrop-blur-md sm:px-6 sm:py-4">
-      <p className="text-xs font-semibold text-white/90 sm:text-sm">
+      <p className="text-xl font-semibold text-white sm:text-sm">
         Total Purchase Value
       </p>
 
-      <h2 className="mt-1 whitespace-nowrap text-2xl font-extrabold text-white sm:text-3xl">
+      <h2 className="mt-1 whitespace-nowrap text-2xl font-extrabold text-emerald-400 sm:text-3xl">
         ₹{" "}
         {Number(totalPurchaseValue).toLocaleString("en-IN", {
           minimumFractionDigits: 2,
@@ -375,9 +375,6 @@ export default function Inventory() {
         })}
       </h2>
 
-      <p className="mt-2 text-xs font-medium leading-relaxed text-white/90 sm:text-sm">
-        {numberToWordsIndian(totalPurchaseValue)}
-      </p>
     </div>
 
   </div>
@@ -447,6 +444,10 @@ export default function Inventory() {
 
               <tr>
 
+                 <th className="border border-black w-[45px] min-w-[45px] max-w-[45px] px-0.5 py-4 text-center text-xs font-semibold whitespace-nowrap">
+  Sr. No.
+</th>
+
                 <th className="border border-black px-5 py-4 text-center text-sm font-semibold whitespace-nowrap">
                   Date
                 </th>
@@ -493,7 +494,7 @@ export default function Inventory() {
                 <tr>
 
                   <td
-                    colSpan="7"
+                    colSpan="8"
                     className="text-center py-10 text-gray-500 text-sm"
                   >
                     No purchases found.
@@ -504,12 +505,16 @@ export default function Inventory() {
               ) : (
 
                 filteredItems.map(
-                  (item) => (
+                  (item, index) => (
 
                     <tr
                       key={item.id}
                       className="border-b border-gray-200 even:bg-slate-50 hover:bg-green-50 transition-all duration-200 hover:shadow-sm"
                     >
+
+                      <td className="border border-black w-auto px-1 py-2 text-center align-middle font-semibold whitespace-nowrap">
+                        {index + 1}
+                      </td>
 
                       {/* =================================================
                           DATE - NOW WORKS AS VIEW BUTTON

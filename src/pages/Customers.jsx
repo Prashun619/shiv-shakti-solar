@@ -905,7 +905,13 @@ Payment Type
 </td>
 
 <td className="px-3 py-2 border border-black text-center">
-  <p className="font-semibold text-slate-800">
+  <p
+    className={`font-semibold ${
+      Number(customer.project?.remaining || 0) === 0
+        ? "text-green-600"
+        : "text-red-600"
+    }`}
+  >
     {customer.customer_name}
   </p>
 </td>

@@ -18,6 +18,271 @@ import { addBilling } from "./billingService";
       .toLowerCase();
   }
 
+  // =====================================================
+// PRODUCT SERIAL NUMBER FUNCTIONS
+// =====================================================
+
+function normalizeSerialNumber(value) {
+  return String(value ?? "").trim().toUpperCase();
+}
+
+// =====================================================
+// VALIDATE SERIAL NUMBERS BEFORE INVENTORY SAVE
+// =====================================================
+
+export async function validateInventorySerials(products = []) {
+  if (!Array.isArray(products)) {
+    throw new Error("Invalid product serial data.");
+  }
+
+  const submittedSerials = new Set();
+  const normalizedNumbers = [];
+
+  products.forEach((item) => {
+    const serialNumbers = Array.isArray(item.serial_numbers)
+      ? item.serial_numbers
+      : [];
+    // Serial tracking is restricted to Panel and Inverter products.
+    if (
+      serialNumbers.some((value) => String(value ?? "").trim()) &&
+      !["Panel", "Inverter"].includes(item.product_name)
+    ) {
+      throw new Error(
+        `Serial numbers can only be registered for Panel and Inverter products. "${item.product_name || "Unnamed product"}" does not support serial tracking.`
+      );
+    }
+
+    serialNumbers.forEach((value) => {
+      const serialNumber = String(value ?? "").trim();
+
+      if (!serialNumber) {
+        return;
+      }
+
+      const normalized = normalizeSerialNumber(serialNumber);
+
+      if (submittedSerials.has(normalized)) {
+        throw new Error(
+          `Duplicate serial number entered: ${serialNumber}`
+        );
+      }
+
+      submittedSerials.add(normalized);
+      normalizedNumbers.push(normalized);
+    });
+  });
+
+  // No serial numbers is allowed.
+  if (normalizedNumbers.length === 0) {
+    return true;
+  }
+
+  const { data, error } = await supabase
+    .from("product_serial_numbers")
+    .select("serial_number")
+    .in("serial_number_normalized", normalizedNumbers)
+    .is("deleted_at", null);
+
+  if (error) {
+    throw error;
+  }
+
+  if (data?.length > 0) {
+    const duplicates = data
+      .map((item) => item.serial_number)
+      .join(", ");
+
+    throw new Error(
+      `These serial numbers are already registered: ${duplicates}`
+    );
+  }
+
+  return true;
+}
+
+export async function getSerialsByInventoryIds(inventoryIds = []) {
+  const ids = [
+    ...new Set(
+      inventoryIds.filter(Boolean)
+    ),
+  ];
+
+  if (ids.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("product_serial_numbers")
+    .select(`
+      id,
+      inventory_id,
+      serial_number,
+      status,
+      created_at,
+      updated_at
+    `)
+    .in("inventory_id", ids)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    throw error;
+  }
+
+  return data || [];
+}
+
+export async function saveInventorySerials(
+  products = [],
+  inventoryRows = []
+) {
+  if (!Array.isArray(products) || !Array.isArray(inventoryRows)) {
+    throw new Error("Invalid product serial data.");
+  }
+
+  if (products.length !== inventoryRows.length) {
+    throw new Error("Product rows could not be matched with inventory records.");
+  }
+
+  const serialsToSave = [];
+  const submittedSerials = new Set();
+
+  products.forEach((item, index) => {
+    const inventoryId = inventoryRows[index]?.id;
+
+    if (!inventoryId) {
+      throw new Error("Inventory record ID is missing for serial tracking.");
+    }
+
+    const serialNumbers = Array.isArray(item.serial_numbers)
+      ? item.serial_numbers
+      : [];
+    // Serial tracking is restricted to Panel and Inverter products.
+    if (
+      serialNumbers.some((value) => String(value ?? "").trim()) &&
+      !["Panel", "Inverter"].includes(item.product_name)
+    ) {
+      throw new Error(
+        `Serial numbers can only be registered for Panel and Inverter products. "${item.product_name || "Unnamed product"}" does not support serial tracking.`
+      );
+    }
+
+    serialNumbers.forEach((value) => {
+      const serialNumber = String(value ?? "").trim();
+
+      if (!serialNumber) {
+        return;
+      }
+
+      const normalized = normalizeSerialNumber(serialNumber);
+
+      if (submittedSerials.has(normalized)) {
+        throw new Error(
+          `Duplicate serial number entered: ${serialNumber}`
+        );
+      }
+
+      submittedSerials.add(normalized);
+
+      serialsToSave.push({
+        inventory_id: inventoryId,
+        serial_number: serialNumber,
+        serial_number_normalized: normalized,
+      });
+    });
+  });
+
+  if (serialsToSave.length === 0) {
+    return [];
+  }
+
+  // Check whether any submitted serial already exists anywhere.
+  const normalizedNumbers = serialsToSave.map(
+    (item) => item.serial_number_normalized
+  );
+
+  const { data: existingSerials, error: lookupError } = await supabase
+    .from("product_serial_numbers")
+    .select("id, inventory_id, serial_number, serial_number_normalized")
+    .in("serial_number_normalized", normalizedNumbers)
+    .is("deleted_at", null);
+
+  if (lookupError) {
+    throw lookupError;
+  }
+
+  const existingByNumber = new Map(
+    (existingSerials || []).map((serial) => [
+      serial.serial_number_normalized,
+      serial,
+    ])
+  );
+
+  const recordsToInsert = [];
+
+  for (const serial of serialsToSave) {
+    const existing = existingByNumber.get(
+      serial.serial_number_normalized
+    );
+
+    if (existing) {
+      // Existing serial on the same product row is already saved.
+      if (existing.inventory_id === serial.inventory_id) {
+        continue;
+      }
+
+      throw new Error(
+        `Serial number "${serial.serial_number}" is already registered to another inventory product.`
+      );
+    }
+
+    recordsToInsert.push({
+      inventory_id: serial.inventory_id,
+      serial_number: serial.serial_number,
+      });
+  }
+
+  if (recordsToInsert.length === 0) {
+    return [];
+  }
+
+  const { data: insertedSerials, error: insertError } = await supabase
+    .from("product_serial_numbers")
+    .insert(recordsToInsert)
+    .select("id, inventory_id, serial_number, status");
+
+  if (insertError) {
+    if (insertError.code === "23505") {
+      throw new Error(
+        "One or more serial numbers already exist. Please check the entries."
+      );
+    }
+
+    throw insertError;
+  }
+
+  const historyRows = (insertedSerials || []).map((serial) => ({
+    serial_id: serial.id,
+    event_type: "created",
+    new_status: "in_stock",
+    notes: "Serial number registered during inventory purchase",
+  }));
+
+  if (historyRows.length > 0) {
+    const { error: historyError } = await supabase
+      .from("product_serial_history")
+      .insert(historyRows);
+
+    if (historyError) {
+      throw new Error(
+        `Serial numbers were saved, but their history could not be created: ${historyError.message}`
+      );
+    }
+  }
+
+  return insertedSerials || [];
+}
+
   function isKg(item) {
     return normalize(item?.unit) === "kg";
   }
@@ -140,11 +405,21 @@ used_quantity:
     );
   }
 
+  const isInverter =
+    normalize(category) === "inverter" ||
+    normalize(productName) === "inverter";
+
+  const inverterModel =
+    isInverter
+      ? String(row.inverter_model || "").trim()
+      : "";
+
   const key = [
     company,
     productName,
     specification,
     lengthFt,
+    ...(isInverter ? [inverterModel] : []),
   ]
     .map(normalize)
     .join("|");
@@ -164,6 +439,9 @@ used_quantity:
 
           specification:
             specification,
+
+          inverter_model:
+            inverterModel,
 
           category:
             category,
@@ -237,7 +515,7 @@ used_quantity:
 
       } else if (isCChannel(row)) {
 
-        // C Channel purchase price is ₹ / Kg.
+        // C Channel purchase price is â‚¹ / Kg.
         // Total purchase cost is based on total weight.
 
         rowBaseCost =
@@ -354,7 +632,7 @@ used_quantity:
       //
       // Example:
       //
-      // 14 pieces × 9 ft = 126 ft
+      // 14 pieces Ã— 9 ft = 126 ft
       // Used = 15 ft
       // Remaining = 111 ft
       //
@@ -605,7 +883,7 @@ if (isCChannel(master)) {
         //
         // Example:
         //
-        // 14 × 9 ft = 126 ft
+        // 14 Ã— 9 ft = 126 ft
         // Used = 15 ft
         // Available = 111 ft
         //
@@ -897,7 +1175,7 @@ if (isCChannel(master)) {
   // quantity    = pieces
   // length_ft   = feet per piece
   // total_weight = total kg
-  // price       = ₹ / Kg
+  // price       = â‚¹ / Kg
   //
   // Purchase cost is calculated from TOTAL WEIGHT.
   //
@@ -1098,11 +1376,19 @@ function calculateItemGST(item) {
   // will always show/use the same Unit Cost.
   //
 
-  const storedUnitCost =
+    const storedUnitCost =
     num(item.unit_cost);
 
+  // Keep serial tracking fields out of the inventory table.
+  const {
+    saved_serial_numbers,
+    serial_numbers,
+    serial_input,
+    ...inventoryItem
+  } = item;
+
   return {
-    ...item,
+    ...inventoryItem,
 
     unit_cost:
       storedUnitCost,
@@ -1140,12 +1426,12 @@ function calculateItemGST(item) {
   //
   // Example:
   //
-  // Product A = ₹1,00,000
-  // Product B = ₹50,000
-  // Transportation = ₹15,000
+  // Product A = â‚¹1,00,000
+  // Product B = â‚¹50,000
+  // Transportation = â‚¹15,000
   //
-  // A gets ₹10,000
-  // B gets ₹5,000
+  // A gets â‚¹10,000
+  // B gets â‚¹5,000
   //
   // Last row receives the remaining amount to avoid
   // rounding differences.
@@ -1393,6 +1679,10 @@ const unitCost =
       specification:
   item.specification || "",
 
+      inverter_model:
+        item.product_name === "Inverter"
+          ? String(item.inverter_model || "").trim()
+          : null,
 
 length_ft:
   isCChannel(item)
@@ -1487,6 +1777,7 @@ export async function addInventory(purchase) {
   const {
   date,
   supplier,
+  paid_by = "Shiv Shakti Solar",
   payment_mode = "Cash",
   transportation_payment_mode = "Cash",
   transportation = 0,
@@ -1496,6 +1787,9 @@ export async function addInventory(purchase) {
   if (!Array.isArray(products) || products.length === 0) {
     throw new Error("At least one product is required.");
   }
+
+  // Validate serial numbers before writing inventory records.
+await validateInventorySerials(products);
 
   const batchId = createBatchId();
 
@@ -1533,9 +1827,13 @@ export async function addInventory(purchase) {
       supplier
     );
 
-    if (!isLastItem) {
+        if (!isLastItem) {
       allocatedTransportation += num(row.transportation);
     }
+
+    // Use the form UUID as the actual inventory row ID.
+    // This lets serial records link to the exact inventory product.
+    row.id = item.id;
 
     return row;
   });
@@ -1546,9 +1844,12 @@ export async function addInventory(purchase) {
     .insert(rows)
     .select();
 
-  if (error) {
+    if (error) {
     throw error;
   }
+
+  // Save serial numbers separately from inventory quantities and costing.
+  await saveInventorySerials(products, rows);
 
   // Use the batch ID to identify these ledger entries.
   const batchReference = `[Inventory Batch: ${batchId}]`;
@@ -1570,7 +1871,7 @@ export async function addInventory(purchase) {
   date,
   type: "Dealer Payment",
   company: supplier,
-  paid_by: "Shiv Shakti Solar",
+  paid_by,
   source_type: `Inventory:${batchId}`,
   payment_mode,
   amount: dealerPaymentAmount,
@@ -1608,7 +1909,10 @@ export async function addInventory(purchase) {
     {
       date,
       supplier,
+      paid_by = "Shiv Shakti Solar",
       transportation = 0,
+      payment_mode = "Cash",
+      transportation_payment_mode = "Cash",
       products = [],
     }
   ) {
@@ -1631,6 +1935,8 @@ export async function addInventory(purchase) {
 );
     }
 
+    // Validate new serial numbers before updating inventory records.
+await validateInventorySerials(products);
 
     const existingRows =
       await getInventoryByBatch(
@@ -1730,6 +2036,44 @@ export async function addInventory(purchase) {
         }
       );
 
+          // ===================================================
+    // CHECK REMOVED ROWS FOR LINKED SERIAL NUMBERS
+    // ===================================================
+
+    const rowsToDelete =
+      existingRows.filter(
+        (row) =>
+          !usedExistingIds.has(row.id) &&
+          !preparedRows.some(
+            (newRow) => newRow.id === row.id
+          )
+      );
+
+    if (rowsToDelete.length > 0) {
+      const removedInventoryIds = rowsToDelete.map(
+        (row) => row.id
+      );
+
+      const { data: linkedSerials, error: serialCheckError } =
+        await supabase
+          .from("product_serial_numbers")
+          .select("id, inventory_id, serial_number")
+          .in("inventory_id", removedInventoryIds);
+
+      if (serialCheckError) {
+        throw serialCheckError;
+      }
+
+      if (linkedSerials?.length > 0) {
+        const serialList = linkedSerials
+          .map((serial) => serial.serial_number)
+          .join(", ");
+
+        throw new Error(
+          `Cannot remove inventory products because serial numbers are registered to them: ${serialList}. Manage those serials first.`
+        );
+      }
+    }
 
     // ===================================================
     // UPDATE / INSERT
@@ -1784,26 +2128,10 @@ export async function addInventory(purchase) {
       }
     }
 
+        // Save newly entered serials against their actual inventory IDs.
+    await saveInventorySerials(products, preparedRows);
 
-    // ===================================================
-    // DELETE REMOVED ROWS
-    // ===================================================
-
-    const rowsToDelete =
-      existingRows.filter(
-        (row) =>
-          !usedExistingIds.has(
-            row.id
-          ) &&
-          !preparedRows.some(
-            (newRow) =>
-              newRow.id ===
-              row.id
-          )
-      );
-
-
-    for (
+      for (
       const row of rowsToDelete
     ) {
 
@@ -1824,6 +2152,119 @@ export async function addInventory(purchase) {
     }
 
 
+    // ===================================================
+    // SYNC LINKED FINANCE ENTRIES
+    // ===================================================
+
+    const dealerPaymentAmount =
+      totalPurchaseValue +
+      products.reduce(
+        (sum, item) => sum + calculateProductGST(item),
+        0
+      );
+
+    const transportationAmount =
+      Math.max(0, num(transportation));
+
+    const { data: linkedBillingRows, error: billingFetchError } =
+      await supabase
+        .from("billing")
+        .select("*")
+        .eq("source_type", `Inventory:${batchId}`);
+
+    if (billingFetchError) {
+      throw billingFetchError;
+    }
+
+    const syncInventoryBilling = async ({
+      type,
+      company,
+      amount,
+      paymentMode,
+      paidBy = "Shiv Shakti Solar",
+      remarks,
+    }) => {
+      const matchingRows = (linkedBillingRows || []).filter(
+        (row) =>
+          row.type === type &&
+          (type !== "Expense" || row.company === "Transportation")
+      );
+
+      if (amount > 0) {
+        const existingEntry = matchingRows[0];
+
+        const billingPayload = {
+          date,
+          type,
+          company,
+          paid_by: paidBy,
+          source_type: `Inventory:${batchId}`,
+          payment_mode:
+            existingEntry?.payment_mode ||
+            paymentMode ||
+            "Cash",
+          amount,
+          remarks,
+        };
+
+        if (existingEntry) {
+          const { error } = await supabase
+            .from("billing")
+            .update(billingPayload)
+            .eq("id", existingEntry.id);
+
+          if (error) {
+            throw error;
+          }
+        } else {
+          await addBilling({
+            ...billingPayload,
+            payment_mode: paymentMode || "Cash",
+          });
+        }
+
+        // Remove duplicate linked entries.
+        for (const duplicate of matchingRows.slice(1)) {
+          const { error } = await supabase
+            .from("billing")
+            .delete()
+            .eq("id", duplicate.id);
+
+          if (error) {
+            throw error;
+          }
+        }
+      } else {
+        // Remove linked entries when the amount becomes zero.
+        for (const entry of matchingRows) {
+          const { error } = await supabase
+            .from("billing")
+            .delete()
+            .eq("id", entry.id);
+
+          if (error) {
+            throw error;
+          }
+        }
+      }
+    };
+
+    await syncInventoryBilling({
+      type: "Dealer Payment",
+      company: supplier,
+      amount: dealerPaymentAmount,
+      paymentMode: payment_mode,
+      paidBy: paid_by,
+      remarks: `Payment to ${supplier}`,
+    });
+
+    await syncInventoryBilling({
+      type: "Expense",
+      company: "Transportation",
+      amount: transportationAmount,
+      paymentMode: transportation_payment_mode,
+      remarks: `Transportation Charges for ${supplier}`,
+    });
     return true;
   }
 
@@ -1918,88 +2359,27 @@ export async function addInventory(purchase) {
   // DELETE INVENTORY
   // =====================================================
 
-  export async function deleteInventory(id) {
-  // Find the selected purchase row and its batch ID
-  const {
-    data: purchase,
-    error: fetchError,
-  } = await supabase
-    .from("inventory")
-    .select("id, batch_id")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (fetchError) {
-    throw fetchError;
+export async function deleteInventory(id) {
+  if (!id) {
+    throw new Error("Purchase ID is required.");
   }
 
-  if (!purchase) {
-    throw new Error("Purchase not found.");
-  }
-
-  const batchId = purchase.batch_id;
-
-  // Delete the complete purchase batch
-  let deleteQuery = supabase
-    .from("inventory")
-    .delete();
-
-  if (batchId) {
-    deleteQuery = deleteQuery.eq(
-      "batch_id",
-      batchId
-    );
-  } else {
-    deleteQuery = deleteQuery.eq(
-      "id",
-      id
-    );
-  }
-
-  const {
-    error: inventoryError,
-  } = await deleteQuery;
-
-  if (inventoryError) {
-    throw inventoryError;
-  }
-
-  // Delete linked Finance Ledger entries
-  if (batchId) {
-    const {
-      error: billingError,
-    } = await supabase
-      .from("billing")
-      .delete()
-      .eq(
-        "source_type",
-        `Inventory:${batchId}`
-      );
-
-    if (billingError) {
-      throw new Error(
-        `Purchase deleted, but linked Finance Ledger entries could not be deleted: ${billingError.message}`
-      );
+  const { data, error } = await supabase.rpc(
+    "delete_inventory_purchase_batch",
+    {
+      p_inventory_id: id,
     }
+  );
 
-    // Also clean up entries created by the older implementation
-    const {
-      error: legacyBillingError,
-    } = await supabase
-      .from("billing")
-      .delete()
-      .eq("source_type", "Inventory")
-      .ilike(
-        "remarks",
-        `%[Inventory Batch: ${batchId}]%`
-      );
-
-    if (legacyBillingError) {
-      throw new Error(
-        `Purchase deleted, but older linked Finance Ledger entries could not be deleted: ${legacyBillingError.message}`
-      );
-    }
+  if (error) {
+    throw error;
   }
+
+  if (!data || data.success !== true) {
+    throw new Error("Purchase deletion could not be confirmed.");
+  }
+
+  return data;
 }
 
 
@@ -2104,7 +2484,7 @@ export function calculateUnitCost(
 
 
 // ===================================================
-// C CHANNEL = ₹ / FT
+// C CHANNEL = â‚¹ / FT
 // ===================================================
 //
 // Total cost already includes:
@@ -2112,7 +2492,7 @@ export function calculateUnitCost(
 //   + GST
 //   + Transportation
 //
-// Convert the total landed cost into ₹ / ft.
+// Convert the total landed cost into â‚¹ / ft.
 //
 
 if (isCChannel(product)) {
@@ -2128,7 +2508,7 @@ if (isCChannel(product)) {
 
 
   // ===================================================
-  // OTHER PRODUCTS = ₹ / UNIT
+  // OTHER PRODUCTS = â‚¹ / UNIT
   // ===================================================
 
   return quantity > 0
@@ -2451,7 +2831,7 @@ if (isCChannel(product)) {
       //
       // Example:
       //
-      // 14 pieces × 9 ft = 126 ft
+      // 14 pieces Ã— 9 ft = 126 ft
       // Used = 20 ft
       // Available = 106 ft
       //
@@ -2672,7 +3052,7 @@ if (isCChannel(product)) {
     return data || [];
   }
   // =====================================================
-  // FINANCE EXPENSE → INVENTORY
+  // FINANCE EXPENSE â†’ INVENTORY
   // =====================================================
 
   const FINANCE_INVENTORY_PRODUCTS = [

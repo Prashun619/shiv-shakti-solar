@@ -118,7 +118,6 @@ function handleEditUser(user) {
   billing: user.billing,
   investments: user.investments,
   invoices: user.invoices,
-
 });
 
   setShowUserModal(true);
@@ -151,7 +150,9 @@ async function handleCreateUser() {
           reports: newUser.reports,
           quotations: newUser.quotations,
           settings: newUser.settings,
-
+          billing: newUser.billing,
+          investments: newUser.investments,
+          invoices: newUser.invoices,
         }
 
       );
@@ -205,7 +206,9 @@ async function handleCreateUser() {
       reports: false,
       quotations: false,
       settings: false,
-
+      billing: false,
+      investments: false,
+      invoices: false,
     });
 
 

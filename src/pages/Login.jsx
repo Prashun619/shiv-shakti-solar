@@ -96,7 +96,7 @@ export default function Login({ setCurrentUser }) {
           settings,
           billing,
           investments,
-          invoices
+          invoices,
         `)
         .eq("email", loginEmail)
         .single();

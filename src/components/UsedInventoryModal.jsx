@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 
 import { getCustomers } from "../services/customersService";
 import { getProjects } from "../services/projectsService";
+import { getAvailableProductSerials } from "../services/serialManagementService";
 
 import {
   getUsedInventory,
   addUsedInventory,
   updateUsedInventory,
+  calculateFIFOCost,
+  validateLiveStock,
 } from "../services/usedInventoryService";
 
 import {
@@ -398,6 +401,156 @@ function getMasterLiveStock(masterItem) {
 // COMPONENT
 // ============================================================
 
+
+// ============================================================
+// REGISTERED SERIAL SEARCH PICKER
+// ============================================================
+
+function RegisteredSerialPicker({
+  index,
+  value,
+  options = [],
+  selectedValues = [],
+  loading = false,
+  onChange,
+  placeholder,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const currentValue = String(value || "").trim();
+
+  const currentOption = options.find(
+    (option) =>
+      normalizeName(option.serial_number) ===
+      normalizeName(currentValue)
+  );
+
+  const isLegacyValue =
+    Boolean(currentValue) && !currentOption;
+
+  const filteredOptions = options.filter((option) => {
+    const serial = String(option.serial_number || "").trim();
+
+    if (!serial) return false;
+
+    const alreadySelected = selectedValues.some(
+      (selected, selectedIndex) =>
+        selectedIndex !== index &&
+        normalizeName(selected) === normalizeName(serial)
+    );
+
+    if (alreadySelected) return false;
+
+    const searchText = String(option.serial_number || "").toLowerCase();
+
+    return searchText.includes(query.trim().toLowerCase());
+  });
+
+  const selectSerial = (serial) => {
+    onChange(serial);
+    setQuery("");
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="w-full min-w-[220px]">
+      <div className="flex items-center gap-1">
+        <input
+          type="text"
+          value={isOpen ? query : currentValue}
+          onFocus={() => {
+            setQuery("");
+            setIsOpen(true);
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setIsOpen(true);
+          }}
+          placeholder={placeholder}
+          autoComplete="off"
+          className="border border-gray-300 rounded-lg p-2.5 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400"
+        />
+
+        {currentValue && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange("");
+              setQuery("");
+              setIsOpen(false);
+            }}
+            title="Clear serial selection"
+            className="px-2 py-2 text-red-600 hover:bg-red-50 rounded-lg"
+          >
+            X
+          </button>
+        )}
+      </div>
+
+      {isOpen && (
+        <div className="mt-1 border border-gray-300 rounded-lg bg-white shadow-sm max-h-48 overflow-y-auto">
+          {loading && (
+            <div className="px-3 py-2 text-sm text-gray-500">
+              Loading available serials...
+            </div>
+          )}
+
+          {!loading && isLegacyValue && (
+            <button
+              type="button"
+              onClick={() => selectSerial(currentValue)}
+              className="w-full text-left px-3 py-2 text-sm border-b border-gray-100 bg-amber-50 hover:bg-amber-100"
+            >
+              <span className="block font-medium text-gray-800">
+                Keep existing: {currentValue}
+              </span>
+              <span className="block text-xs text-amber-700">
+                Historical serial Ã¢â‚¬â€ not registered in serial inventory
+              </span>
+            </button>
+          )}
+
+          {!loading &&
+            filteredOptions.map((option) => (
+              <button
+                type="button"
+                key={option.id}
+                onClick={() => selectSerial(option.serial_number)}
+                className="w-full text-left px-3 py-2 text-sm border-b border-gray-100 last:border-b-0 hover:bg-purple-50"
+              >
+                <span className="block font-medium text-gray-800">
+                  {option.serial_number}
+                </span>
+              </button>
+            ))}
+
+          {!loading &&
+            filteredOptions.length === 0 &&
+            !isLegacyValue && (
+              <div className="px-3 py-2 text-sm text-gray-500">
+                No available registered serials found.
+              </div>
+            )}
+
+          {!loading && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setIsOpen(false);
+              }}
+              className="w-full text-left px-3 py-2 text-xs text-gray-500 hover:bg-gray-50"
+            >
+              Close list
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function UsedInventoryModal({
   open,
   item,
@@ -451,6 +604,96 @@ export default function UsedInventoryModal({
 
   const [inverterModels, setInverterModels] =
     useState([]);
+  const [serialOptions, setSerialOptions] = useState({
+    panel: [],
+    inverter: [],
+  });
+
+  const [serialOptionsLoading, setSerialOptionsLoading] = useState({
+    panel: false,
+    inverter: false,
+  });
+
+  const [serialLookupError, setSerialLookupError] = useState("");
+
+  // ==========================================================
+  // LOAD AVAILABLE REGISTERED PANEL / INVERTER SERIALS
+  // ==========================================================
+
+  const panelInventoryId =
+    materials.find(
+      (material) =>
+        material.is_variant &&
+        normalizeName(material.category) === "panel"
+    )?.selected_master_id || null;
+
+  const inverterInventoryId =
+    materials.find(
+      (material) =>
+        material.is_variant &&
+        normalizeName(material.category) === "inverter"
+    )?.selected_master_id || null;
+
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+
+    async function loadSerialOptions() {
+
+      setSerialLookupError("");
+
+      setSerialOptionsLoading({
+        panel: Boolean(panelInventoryId),
+        inverter: Boolean(inverterInventoryId),
+      });
+
+      try {
+        const [panelRows, inverterRows] = await Promise.all([
+          panelInventoryId
+            ? getAvailableProductSerials(panelInventoryId, item?.id || null)
+            : Promise.resolve([]),
+
+          inverterInventoryId
+            ? getAvailableProductSerials(inverterInventoryId, item?.id || null)
+            : Promise.resolve([]),
+        ]);
+
+        if (cancelled) return;
+
+        setSerialOptions({
+          panel: panelRows || [],
+          inverter: inverterRows || [],
+        });
+      } catch (error) {
+        if (cancelled) return;
+
+        console.error("Serial lookup failed:", error);
+
+        setSerialOptions({
+          panel: [],
+          inverter: [],
+        });
+
+        setSerialLookupError(
+          error?.message || "Unable to load registered serial numbers."
+        );
+      } finally {
+        if (!cancelled) {
+          setSerialOptionsLoading({
+            panel: false,
+            inverter: false,
+          });
+        }
+      }
+    }
+
+    loadSerialOptions();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, item?.id, panelInventoryId, inverterInventoryId]);
 
   // ==========================================================
   // SERIAL NUMBER HELPERS
@@ -1360,6 +1603,11 @@ const unitPrice =
                     ""
                 ).trim();
 
+              const inverterModel =
+                String(
+                  masterItem.inverter_model || ""
+                ).trim();
+
               const formattedSpecification =
                 specification
                   .replace(
@@ -1467,6 +1715,7 @@ const unitPrice =
   company,
 
   specification,
+  inverter_model: inverterModel,
 
   stock:
     Number(stock),
@@ -1877,6 +2126,13 @@ if (Number(stock) <= 0) {
                   savedProduct.specification
                 );
 
+              const savedInverterModel =
+                normalizeName(
+                  Array.isArray(savedProduct.inverter_models)
+                    ? savedProduct.inverter_models[0]
+                    : savedProduct.inverter_model || ""
+                );
+
               const savedQty =
                 Number(
                   savedProduct.quantity ??
@@ -1921,7 +2177,12 @@ if (Number(stock) <= 0) {
                         normalizeName(
                           v.specification
                         ) ===
-                          savedSpecification
+                          savedSpecification &&
+                        (
+                          savedCategory !== "inverter" ||
+                          !savedInverterModel ||
+                          normalizeName(v.inverter_model) === savedInverterModel
+                        )
                     );
 
                   if (variant) {
@@ -1936,6 +2197,9 @@ if (Number(stock) <= 0) {
 
                     variantRow.specification =
                       variant.specification;
+
+                    variantRow.inverter_model =
+                      variant.inverter_model || "";
 
                     variantRow.stock =
                       Number(
@@ -1974,6 +2238,11 @@ if (Number(stock) <= 0) {
                     variantRow.specification =
                       savedProduct.specification ||
                       "";
+
+                    variantRow.inverter_model =
+                      Array.isArray(savedProduct.inverter_models)
+                        ? String(savedProduct.inverter_models[0] || "").trim()
+                        : String(savedProduct.inverter_model || "").trim();
 
                     variantRow.stock =
                       savedQty;
@@ -2318,6 +2587,8 @@ if (Number(stock) <= 0) {
 
             specification: "",
 
+            inverter_model: "",
+
             stock: 0,
 
             unit_price: 0,
@@ -2342,6 +2613,9 @@ if (Number(stock) <= 0) {
           specification:
             selectedVariant.specification ||
             "",
+
+          inverter_model:
+            selectedVariant.inverter_model || "",
 
           stock:
   Number(
@@ -2582,6 +2856,124 @@ if (isCChannel) {
   // SAVE MATERIAL CONSUMPTION
   // ==========================================================
 
+  // ==========================================================
+  // LIVE FIFO PRICE PREVIEW - ADD MODE ONLY
+  // Uses the same FIFO calculation as saving, for all products.
+  // ==========================================================
+
+  useEffect(() => {
+    if (!open || item?.id) return;
+
+    let cancelled = false;
+
+    async function updateFIFOPreview() {
+      try {
+        const previewProducts = materials
+          .map((material, index) => {
+            const selectedVariant = material.is_variant
+              ? (material.variants || []).find(
+                  (variant) =>
+                    String(variant.master_id) ===
+                    String(material.selected_master_id)
+                )
+              : null;
+
+            const productName = material.is_variant
+              ? material.product_name === "Panel"
+                ? "Panel"
+                : "Inverter"
+              : material.product_name;
+
+            const company = material.is_variant
+              ? selectedVariant?.company ||
+                material.company ||
+                ""
+              : material.company || "";
+
+            const specification = material.is_variant
+              ? selectedVariant?.specification ||
+                material.specification ||
+                ""
+              : material.specification || "";
+
+            const masterId = material.is_variant
+              ? selectedVariant?.master_id ||
+                material.selected_master_id ||
+                null
+              : material.id || null;
+
+            const isCChannel = String(productName || "")
+              .trim()
+              .toLowerCase()
+              .includes("c channel");
+
+            const lengthFt = Number(
+              material.length_ft ||
+              material.source_length_ft ||
+              material.used_length_ft ||
+              0
+            );
+
+            return {
+              _previewMaterialIndex: index,
+              product_name: productName,
+              category: material.category || "",
+              company,
+              specification,
+              master_id: masterId,
+              quantity: Number(material.qty || 0),
+              unit: String(material.unit || (isCChannel ? "Ft" : "Nos")),
+              length_ft: lengthFt,
+              source_length_ft: lengthFt,
+              unit_price: Number(material.unit_price || 0),
+              total: 0,
+            };
+          })
+          .filter((product) => product.quantity > 0);
+
+        if (previewProducts.length === 0) return;
+
+        // One call is important: FIFO availability is shared across products.
+        const validatedProducts =
+  await validateLiveStock(previewProducts);
+
+const fifoProducts =
+  await calculateFIFOCost(validatedProducts);
+
+        if (cancelled || !Array.isArray(fifoProducts)) return;
+
+        setMaterials((previous) =>
+          previous.map((material, index) => {
+            const calculated = fifoProducts.find(
+              (product) => product._previewMaterialIndex === index
+            );
+
+            if (!calculated) return material;
+
+            const nextPrice = Number(calculated.unit_price || 0);
+            const currentPrice = Number(material.unit_price || 0);
+
+            if (Math.abs(nextPrice - currentPrice) < 0.005) {
+              return material;
+            }
+
+            return {
+              ...material,
+              unit_price: nextPrice,
+            };
+          })
+        );
+      } catch (error) {
+        console.error("FIFO preview calculation failed:", error);
+      }
+    }
+
+    updateFIFOPreview();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, item?.id, materials]);
   async function handleSave() {
     // --------------------------------------------------------
     // VALIDATE CUSTOMER
@@ -2713,39 +3105,18 @@ if (isCChannel) {
     }
 
     // ========================================================
-    // VALIDATE MANUAL INVERTER MODELS
+    // VALIDATE SELECTED INVENTORY INVERTER MODEL
     // ========================================================
 
-    if (inverterQty > 0) {
-      const inverterModelValues =
-        Array.isArray(
-          inverterModels
-        )
-          ? inverterModels.slice(
-              0,
-              inverterQty
-            )
-          : [];
+    if (
+      inverterQty > 0 &&
+      !String(inverterMaterial?.inverter_model || "").trim()
+    ) {
+      alert(
+        "Please select an Inverter Model from Inventory."
+      );
 
-      const missingInverterModel =
-        inverterModelValues.some(
-          (model) =>
-            !String(
-              model || ""
-            ).trim()
-        );
-
-      if (
-        missingInverterModel ||
-        inverterModelValues.length !==
-          inverterQty
-      ) {
-        alert(
-          `Please enter all ${inverterQty} Inverter Models.`
-        );
-
-        return;
-      }
+      return;
     }
 
     // ========================================================
@@ -2900,30 +3271,21 @@ if (isCChannel) {
         }
 
         // ==================================================
-        // MANUAL INVERTER MODELS
+        // INVENTORY-SELECTED INVERTER MODEL
+        // Keep the array format for older records.
         // ==================================================
 
-        let productInverterModels =
-          [];
+        let productInverterModels = [];
 
         if (
           material.is_variant &&
-          normalizeName(
-            material.category
-          ) === "inverter"
+          normalizeName(material.category) === "inverter"
         ) {
+          const selectedInverterModel =
+            String(material.inverter_model || "").trim();
+
           productInverterModels =
-            Array.isArray(
-              inverterModels
-            )
-              ? inverterModels
-                  .slice(0, qty)
-                  .map((model) =>
-                    String(
-                      model || ""
-                    ).trim()
-                  )
-              : [];
+            Array(qty).fill(selectedInverterModel);
         }
 
         const cChannelLengthFt =
@@ -4427,223 +4789,157 @@ if (Array.isArray(payload.products)) {
 
             {serialRowCount > 0 && (
               <div className="mt-8">
-
                 <div className="bg-purple-100 border border-purple-200 rounded-t-xl px-5 py-3">
                   <h3 className="text-lg font-bold text-purple-900">
                     Panel / Inverter Serial Numbers
                   </h3>
                 </div>
 
-                <div className="border border-gray-200 border-t-0 rounded-b-xl overflow-hidden">
+                <div className="border border-gray-200 border-t-0 rounded-b-xl p-4 space-y-5">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        Panel Serial Number
+                      </label>
 
-                  <div className="overflow-x-auto">
+                      {serialNumbers.panel.filter(value => String(value || "").trim()).length < panelQty ? (
+                        <RegisteredSerialPicker
+                          index={Math.max(0, serialNumbers.panel.findIndex(value => !String(value || "").trim()))}
+                          value=""
+                          options={serialOptions.panel}
+                          selectedValues={serialNumbers.panel}
+                          loading={serialOptionsLoading.panel}
+                          onChange={(value) => {
+                            const index = serialNumbers.panel.findIndex(serial => !String(serial || "").trim());
+                            if (index >= 0 && value) handleSerialNumberChange("panel", index, value);
+                          }}
+                          placeholder="Select panel serial number"
+                        />
+                      ) : (
+                        <div className="border border-green-300 bg-green-50 rounded-lg px-3 py-2.5 text-sm font-semibold text-green-700">
+                          All panel serials assigned
+                        </div>
+                      )}
+                    </div>
 
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        Panel Qty
+                      </label>
+                      <div className="w-36 border border-blue-200 bg-blue-50 rounded-lg px-4 py-2.5 flex items-center justify-between">
+                        
+                        <span className="text-lg font-extrabold text-blue-700">
+                          {Math.max(0, panelQty - serialNumbers.panel.filter(value => String(value || "").trim()).length)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        Inverter Serial Number
+                      </label>
+
+                      {serialNumbers.inverter.filter(value => String(value || "").trim()).length < inverterQty ? (
+                        <RegisteredSerialPicker
+                          index={Math.max(0, serialNumbers.inverter.findIndex(value => !String(value || "").trim()))}
+                          value=""
+                          options={serialOptions.inverter}
+                          selectedValues={serialNumbers.inverter}
+                          loading={serialOptionsLoading.inverter}
+                          onChange={(value) => {
+                            const index = serialNumbers.inverter.findIndex(serial => !String(serial || "").trim());
+                            if (index >= 0 && value) handleSerialNumberChange("inverter", index, value);
+                          }}
+                          placeholder="Select inverter serial number"
+                        />
+                      ) : (
+                        <div className="border border-green-300 bg-green-50 rounded-lg px-3 py-2.5 text-sm font-semibold text-green-700">
+                          {inverterQty > 0 ? "All inverter serials assigned" : "No inverter quantity"}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto border border-gray-200 rounded-lg">
                     <table className="w-full text-sm">
-
                       <thead className="bg-gray-100">
-
                         <tr>
-
-                          <th className="border-b border-gray-200 px-4 py-3 text-left whitespace-nowrap">
-                            Panel Company
-                          </th>
-
-                          <th className="border-b border-gray-200 px-4 py-3 text-left whitespace-nowrap">
-                            Panel Serial Number
-                          </th>
-
-                          <th className="border-b border-gray-200 px-4 py-3 text-left whitespace-nowrap">
-                            Inverter Company
-                          </th>
-
-                          <th className="border-b border-gray-200 px-4 py-3 text-left whitespace-nowrap">
-                            Model
-                          </th>
-
-                          <th className="border-b border-gray-200 px-4 py-3 text-left whitespace-nowrap">
-                            Inverter Serial Number
-                          </th>
-
+                          <th className="border-b border-gray-200 px-4 py-3 text-left whitespace-nowrap">Panel Company</th>
+                          <th className="border-b border-gray-200 px-4 py-3 text-left min-w-[180px]">Panel Serial Number</th>
+                          <th className="border-b border-gray-200 px-4 py-3 text-left whitespace-nowrap">Inverter Company</th>
+                          <th className="border-b border-gray-200 px-4 py-3 text-left whitespace-nowrap">Model</th>
+                          <th className="border-b border-gray-200 px-4 py-3 text-left min-w-[180px]">Inverter Serial Number</th>
                         </tr>
-
                       </thead>
 
                       <tbody>
+                        <tr className="align-top hover:bg-purple-50/30">
+                          <td className="px-4 py-4 font-semibold text-gray-700">
+                            {panelMaterial?.company || "-"}
+                          </td>
 
-                        {Array.from({
-                          length:
-                            serialRowCount,
-                        }).map(
-                          (_, index) => {
+                          <td className="px-4 py-4">
+                            <div className="flex flex-col gap-2">
+                              {serialNumbers.panel.map((serial, index) => {
+                                if (!String(serial || "").trim()) return null;
+                                return (
+                                  <div key={`panel-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2">
+                                    <span className="font-medium text-gray-800 break-all">{serial}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSerialNumberChange("panel", index, "")}
+                                      title="Remove panel serial"
+                                      className="shrink-0 h-7 w-7 rounded-full bg-red-50 text-red-600 hover:bg-red-100 font-bold"
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                              {!serialNumbers.panel.some(serial => String(serial || "").trim()) && (
+                                <span className="text-gray-400">No panel serial assigned</span>
+                              )}
+                            </div>
+                          </td>
 
-                            const showPanel =
-                              index <
-                              panelQty;
+                          <td className="px-4 py-4 font-semibold text-gray-700">
+                            {inverterMaterial?.company || "-"}
+                          </td>
 
-                            const showInverter =
-                              index <
-                              inverterQty;
+                          <td className="px-4 py-4 font-semibold text-gray-700">
+                            {inverterMaterial?.inverter_model || "-"}
+                          </td>
 
-                            return (
-                              <tr
-                                key={
-                                  index
-                                }
-                                className="border-b border-gray-100 last:border-b-0 hover:bg-purple-50/40"
-                              >
-
-                                {/* ==================================================
-                                    PANEL COMPANY
-                                ================================================== */}
-
-                                <td className="px-4 py-3 font-semibold text-gray-700">
-                                  {showPanel
-                                    ? panelMaterial?.company ||
-                                      ""
-                                    : ""}
-                                </td>
-
-                                {/* ==================================================
-                                    PANEL SERIAL NUMBER
-                                ================================================== */}
-
-                                <td className="px-4 py-3">
-
-                                  {showPanel ? (
-                                    <input
-                                      type="text"
-                                      value={
-                                        serialNumbers
-                                          .panel[
-                                          index
-                                        ] ||
-                                        ""
-                                      }
-                                      onChange={(
-                                        e
-                                      ) =>
-                                        handleSerialNumberChange(
-                                          "panel",
-                                          index,
-                                          e
-                                            .target
-                                            .value
-                                        )
-                                      }
-                                      placeholder={`Panel Serial ${
-                                        index +
-                                        1
-                                      }`}
-                                      className="border border-gray-300 rounded-lg p-2.5 w-full min-w-[220px] bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400"
-                                    />
-                                  ) : (
-                                    ""
-                                  )}
-
-                                </td>
-
-                                {/* ==================================================
-                                    INVERTER COMPANY
-                                ================================================== */}
-
-                                <td className="px-4 py-3 font-semibold text-gray-700">
-                                  {showInverter
-                                    ? inverterMaterial?.company ||
-                                      ""
-                                    : ""}
-                                </td>
-
-                                {/* ==================================================
-                                    MANUAL INVERTER MODEL
-                                ================================================== */}
-
-                                <td className="px-4 py-3">
-
-                                  {showInverter ? (
-                                    <input
-                                      type="text"
-                                      value={
-                                        inverterModels[
-                                          index
-                                        ] ||
-                                        ""
-                                      }
-                                      onChange={(
-                                        e
-                                      ) =>
-                                        handleInverterModelChange(
-                                          index,
-                                          e
-                                            .target
-                                            .value
-                                        )
-                                      }
-                                      placeholder={`Inverter Model ${
-                                        index +
-                                        1
-                                      }`}
-                                      className="border border-gray-300 rounded-lg p-2.5 w-full min-w-[220px] bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400"
-                                    />
-                                  ) : (
-                                    ""
-                                  )}
-
-                                </td>
-
-                                {/* ==================================================
-                                    INVERTER SERIAL NUMBER
-                                ================================================== */}
-
-                                <td className="px-4 py-3">
-
-                                  {showInverter ? (
-                                    <input
-                                      type="text"
-                                      value={
-                                        serialNumbers
-                                          .inverter[
-                                          index
-                                        ] ||
-                                        ""
-                                      }
-                                      onChange={(
-                                        e
-                                      ) =>
-                                        handleSerialNumberChange(
-                                          "inverter",
-                                          index,
-                                          e
-                                            .target
-                                            .value
-                                        )
-                                      }
-                                      placeholder={`Inverter Serial ${
-                                        index +
-                                        1
-                                      }`}
-                                      className="border border-gray-300 rounded-lg p-2.5 w-full min-w-[220px] bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400"
-                                    />
-                                  ) : (
-                                    ""
-                                  )}
-
-                                </td>
-
-                              </tr>
-                            );
-                          }
-                        )}
-
+                          <td className="px-4 py-4">
+                            <div className="flex flex-col gap-2">
+                              {serialNumbers.inverter.map((serial, index) => {
+                                if (!String(serial || "").trim()) return null;
+                                return (
+                                  <div key={`inverter-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2">
+                                    <span className="font-medium text-gray-800 break-all">{serial}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSerialNumberChange("inverter", index, "")}
+                                      title="Remove inverter serial"
+                                      className="shrink-0 h-7 w-7 rounded-full bg-red-50 text-red-600 hover:bg-red-100 font-bold"
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                              {!serialNumbers.inverter.some(serial => String(serial || "").trim()) && (
+                                <span className="text-gray-400">No inverter serial assigned</span>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
                       </tbody>
-
                     </table>
-
                   </div>
-
                 </div>
               </div>
             )}
-
             {/* ==================================================
                 TOTAL SUMMARY
             ================================================== */}
@@ -4756,3 +5052,5 @@ if (Array.isArray(payload.products)) {
     </div>
   );
 }
+
+

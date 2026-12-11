@@ -16,6 +16,11 @@ import { supabase } from "../services/supabase";
 import { getCustomers } from "../services/customersService";
 import { getProjects } from "../services/projectsService";
 import { getInventoryProducts } from "../services/inventoryService";
+import {
+  getProductKey,
+  calculateFIFOCost,
+  syncInventoryUsedQuantities,
+} from "../services/usedInventoryService";
 
 export default function PlantMaterialConsumption() {
   const navigate = useNavigate();
@@ -30,11 +35,12 @@ export default function PlantMaterialConsumption() {
   const [saving, setSaving] = useState(false);
 const [editingEntryId, setEditingEntryId] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState("");
-  const [plantSize, setPlantSize] = useState("");
-  const [location, setLocation] = useState("");
-  const [installationStatus, setInstallationStatus] = useState("");
-  const [quantities, setQuantities] = useState({});
+const [plantSize, setPlantSize] = useState("");
+const [location, setLocation] = useState("");
+const [installationStatus, setInstallationStatus] = useState("");
+const [quantities, setQuantities] = useState({});
   const [units, setUnits] = useState({});
+  
 
   // =====================================================
   // LOAD CUSTOMERS, PROJECTS, INVENTORY AND SAVED ENTRIES
@@ -82,21 +88,24 @@ const [editingEntryId, setEditingEntryId] = useState(null);
             new Date(a.created_at || 0) - new Date(b.created_at || 0)
         );
 
-      // Keep distinct product/category combinations.
+            // Keep products separate using the same key as FIFO costing.
       const uniqueProducts = new Map();
 
       (inventoryData || []).forEach((item) => {
         const name = String(item.product_name || "").trim();
-        const category = String(item.category || "").trim();
 
         if (!name) return;
 
-        const key = `${name.toLowerCase()}__${category.toLowerCase()}`;
+        const key = getProductKey(item);
 
         if (!uniqueProducts.has(key)) {
           uniqueProducts.set(key, {
             product_name: name,
-            category,
+            category: item.category || "",
+            company: item.company || "",
+            specification: item.specification || "",
+            length_ft: item.length_ft || null,
+            unit: item.unit || "",
           });
         }
       });
@@ -193,9 +202,9 @@ const [editingEntryId, setEditingEntryId] = useState(null);
     setSelectedCustomer("");
     setPlantSize("");
     setLocation("");
-    setInstallationStatus("");
     setQuantities({});
     setUnits({});
+    setInstallationStatus("");
   }
 
   function handleEdit(entry) {
@@ -210,7 +219,7 @@ const [editingEntryId, setEditingEntryId] = useState(null);
   const savedUnits = {};
 
   (entry.products || []).forEach((product) => {
-    const key = `${product.product_name}__${product.category || ""}`;
+    const key = getProductKey(product);
 
     savedQuantities[key] = String(product.qty_used);
 
@@ -235,7 +244,17 @@ async function handleDelete(id) {
       .delete()
       .eq("id", id);
 
-    if (error) throw error;
+   if (error) throw error;
+
+// Release deleted FIFO allocations back to inventory.
+try {
+  await syncInventoryUsedQuantities();
+} catch (syncError) {
+  console.error("INVENTORY STOCK SYNC ERROR:", syncError);
+  throw new Error(
+    `Entry was deleted, but inventory stock synchronization failed: ${syncError.message}`
+  );
+}
 
     alert("Material consumption deleted successfully.");
 
@@ -260,27 +279,35 @@ async function handleDelete(id) {
       return;
     }
 
-    if (!installationStatus) {
-      alert("Please select Plant Installation status.");
-      return;
-    }
 
-    const usedProducts = products
-      .map((product, index) => {
-        const productKey = `${product.product_name}__${product.category}`;
+      const usedProducts = products
+      .map((product) => {
+        const productKey = getProductKey(product);
         const qty = Number(quantities[productKey] || 0);
         const unitType = getProductUnit(product.product_name);
 
         if (!Number.isFinite(qty) || qty <= 0) return null;
 
+        const enteredUnit =
+          unitType === "wire"
+            ? units[productKey] || "Mtr"
+            : unitType;
+
+        // FIFO inventory stores wire quantities in metres.
+        const fifoQuantity =
+          unitType === "wire" && enteredUnit === "Ft"
+            ? qty / 3.280839895
+            : qty;
+
         return {
           product_name: product.product_name,
           category: product.category,
+          company: product.company || "",
+          specification: product.specification || "",
+          length_ft: product.length_ft || null,
           qty_used: qty,
-          unit:
-            unitType === "wire"
-              ? units[productKey] || "Mtr"
-              : unitType,
+          quantity: fifoQuantity,
+          unit: enteredUnit,
         };
       })
       .filter(Boolean);
@@ -293,7 +320,18 @@ async function handleDelete(id) {
     try {
       setSaving(true);
 
-     const entryData = {
+            // Calculate actual material cost using FIFO purchase prices.
+      const costedProducts = await calculateFIFOCost(
+        usedProducts,
+        editingEntryId
+          ? {
+              source: "plant_material_consumption",
+              id: editingEntryId,
+            }
+          : null
+      );
+
+    const entryData = {
   customer_id: String(customer.id),
   customer_name: customer.customer_name,
   project_id: customer.project?.id
@@ -301,8 +339,8 @@ async function handleDelete(id) {
     : null,
   plant_size: plantSize,
   location,
-  plant_installation: installationStatus,
-  products: usedProducts,
+  plant_installation: editingEntryId ? (installationStatus || "Pending") : "Pending",
+    products: costedProducts,
 };
 
 let error;
@@ -319,6 +357,16 @@ if (editingEntryId) {
 }
 
 if (error) throw error;
+
+// Recalculate inventory stock after saving FIFO allocations.
+try {
+  await syncInventoryUsedQuantities();
+} catch (syncError) {
+  console.error("INVENTORY STOCK SYNC ERROR:", syncError);
+  throw new Error(
+    `Material consumption was saved, but inventory stock synchronization failed: ${syncError.message}`
+  );
+}
 
       alert(
   editingEntryId
@@ -578,7 +626,7 @@ if (error) throw error;
 
             {/* CUSTOMER DETAILS */}
 
-            <div className="mb-5 grid grid-cols-1 gap-4 rounded-xl bg-white p-5 shadow-sm md:grid-cols-4">
+            <div className="mb-5 grid grid-cols-1 gap-4 rounded-xl bg-white p-5 shadow-sm md:grid-cols-3">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Customer Name
@@ -622,22 +670,6 @@ if (error) throw error;
                   className="w-full rounded-lg border border-gray-300 bg-gray-100 p-2.5"
                 />
               </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Plant Installation <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={installationStatus}
-                  onChange={(e) => setInstallationStatus(e.target.value)}
-                  required
-                  className="w-full rounded-lg border border-gray-300 bg-white p-2.5 outline-none focus:border-indigo-500"
-                >
-                  <option value="">Select</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Pending">Pending</option>
-                </select>
-              </div>
             </div>
 
             {/* PRODUCT CONSUMPTION TABLE */}
@@ -680,8 +712,7 @@ if (error) throw error;
                       </tr>
                     ) : (
                       products.map((product, index) => {
-                        const productKey =
-                          `${product.product_name}__${product.category}`;
+                        const productKey = getProductKey(product);
 
                         const unitType = getProductUnit(product.product_name);
 

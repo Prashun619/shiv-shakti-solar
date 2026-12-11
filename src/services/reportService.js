@@ -97,7 +97,78 @@ export async function getCustomerReport() {
   }
 
   // ===================================================
-  // CREATE CUSTOMER → PROJECT MAP
+  // GET BOTH MATERIAL CONSUMPTION SOURCES
+  // ===================================================
+
+  const [
+    consumptionResult,
+    usedInventoryResult,
+  ] = await Promise.all([
+    supabase
+      .from("plant_material_consumption")
+      .select("customer_id, products")
+      .in("customer_id", customerIds),
+
+    supabase
+      .from("used_inventory")
+      .select("customer_id, products")
+      .in("customer_id", customerIds),
+  ]);
+
+  if (consumptionResult.error) {
+    throw consumptionResult.error;
+  }
+
+  if (usedInventoryResult.error) {
+    throw usedInventoryResult.error;
+  }
+
+  const allConsumptions = [
+    ...(consumptionResult.data || []),
+    ...(usedInventoryResult.data || []),
+  ];
+
+  // ===================================================
+  // CALCULATE FIFO MATERIAL COST PER CUSTOMER
+  // ===================================================
+
+  const materialCostMap = new Map();
+
+  allConsumptions.forEach((entry) => {
+    const customerId = String(entry.customer_id);
+
+    const entryCost = (entry.products || []).reduce(
+      (sum, product) => {
+        const allocations = Array.isArray(
+          product?.fifo_allocations
+        )
+          ? product.fifo_allocations
+          : [];
+
+        const allocationTotal = allocations.reduce(
+          (allocationSum, allocation) =>
+            allocationSum + Number(allocation?.total || 0),
+          0
+        );
+
+        const productCost =
+          allocationTotal > 0
+            ? allocationTotal
+            : Number(product?.total || 0);
+
+        return sum + productCost;
+      },
+      0
+    );
+
+    materialCostMap.set(
+      customerId,
+      (materialCostMap.get(customerId) || 0) + entryCost
+    );
+  });
+
+  // ===================================================
+  // CREATE CUSTOMER ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ PROJECT MAP
   // ===================================================
 
   const projectMap = new Map();
@@ -116,6 +187,9 @@ export async function getCustomerReport() {
   return customers.map((customer) => {
     const project =
       projectMap.get(customer.id);
+
+    const materialCost =
+      materialCostMap.get(String(customer.id)) || 0;
 
     // -----------------------------------------------
     // TOTAL PROJECT VALUE
@@ -182,6 +256,8 @@ export async function getCustomerReport() {
 
       total_cost:
         totalAmount,
+      material_cost:
+        materialCost,
 
       received:
         received,
@@ -267,9 +343,9 @@ export function exportProjectReport(projects = []) {
     ]],
 
     body: [[
-      `₹${formatMoney(totalProjectValue)}`,
-      `₹${formatMoney(totalReceived)}`,
-      `₹${formatMoney(totalPendingAmount)}`,
+      `ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${formatMoney(totalProjectValue)}`,
+      `ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${formatMoney(totalReceived)}`,
+      `ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${formatMoney(totalPendingAmount)}`,
     ]],
 
     theme: "grid",
@@ -339,9 +415,9 @@ export function exportProjectReport(projects = []) {
 
       return [
         project.project_no || "",
-        `₹${formatMoney(totalCost)}`,
-        `₹${formatMoney(received)}`,
-        `₹${formatMoney(remaining)}`,
+        `ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${formatMoney(totalCost)}`,
+        `ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${formatMoney(received)}`,
+        `ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${formatMoney(remaining)}`,
         project.status || "",
       ];
     }
@@ -599,7 +675,7 @@ export async function exportCustomerCSV(
   // COMPANY HEADER
   // ===================================================
 
-  sheet.mergeCells("A1:K1");
+  sheet.mergeCells("A1:L1");
 
   const company =
     sheet.getCell("A1");
@@ -631,7 +707,7 @@ export async function exportCustomerCSV(
   // REPORT TITLE
   // ===================================================
 
-  sheet.mergeCells("A2:K2");
+  sheet.mergeCells("A2:L2");
 
   const title =
     sheet.getCell("A2");
@@ -683,6 +759,13 @@ export async function exportCustomerCSV(
             customer.total_cost ??
             0
         ),
+      0
+    );
+
+      const totalMaterialCost =
+    customers.reduce(
+      (sum, customer) =>
+        sum + Number(customer.material_cost || 0),
       0
     );
 
@@ -741,6 +824,7 @@ export async function exportCustomerCSV(
       "CASH CUSTOMERS",
       "FINANCE CUSTOMERS",
       "TOTAL PROJECT VALUE",
+      "TOTAL MATERIAL COST",
       "TOTAL RECEIVED",
       "TOTAL PENDING AMOUNT",
     ]);
@@ -763,6 +847,7 @@ export async function exportCustomerCSV(
       cashCustomers,
       financeCustomers,
       totalProjectValue,
+      totalMaterialCost,
       totalReceived,
       totalPending,
     ]);
@@ -795,6 +880,9 @@ export async function exportCustomerCSV(
   summaryValues.getCell(6)
     .numFmt = "#,##0.00";
 
+  summaryValues.getCell(7)
+    .numFmt = "#,##0.00";
+
   // ===================================================
   // SPACE AFTER SUMMARY
   // ===================================================
@@ -816,6 +904,7 @@ export async function exportCustomerCSV(
       "Payment Type",
       "Plant Size",
       "Total Cost",
+      "Material Cost",
       "Received",
       "Remaining",
       "Status",
@@ -884,6 +973,8 @@ export async function exportCustomerCSV(
 
           totalCost,
 
+          Number(customer.material_cost || 0),
+
           received,
 
           remaining,
@@ -902,7 +993,7 @@ export async function exportCustomerCSV(
       row.getCell(1)
         .numFmt = "0";
 
-      // =================================================
+            // =================================================
       // MONEY
       // =================================================
 
@@ -910,12 +1001,16 @@ export async function exportCustomerCSV(
       row.getCell(8)
         .numFmt = "#,##0.00";
 
-      // Received
+      // Material Cost
       row.getCell(9)
         .numFmt = "#,##0.00";
 
-      // Remaining
+      // Received
       row.getCell(10)
+        .numFmt = "#,##0.00";
+
+      // Remaining
+      row.getCell(11)
         .numFmt = "#,##0.00";
 
       // =================================================
@@ -930,7 +1025,7 @@ export async function exportCustomerCSV(
       if (
         status === "completed"
       ) {
-        row.getCell(11).font = {
+        row.getCell(12).font = {
           bold: true,
           color: {
             argb: "16A34A",
@@ -941,7 +1036,7 @@ export async function exportCustomerCSV(
       if (
         status === "pending"
       ) {
-        row.getCell(11).font = {
+        row.getCell(12).font = {
           bold: true,
           color: {
             argb: "DC2626",
@@ -964,6 +1059,7 @@ export async function exportCustomerCSV(
     18,  // Payment Type
     15,  // Plant Size
     18,  // Total Cost
+    18,  // Material Cost
     18,  // Received
     18,  // Remaining
     16,  // Status

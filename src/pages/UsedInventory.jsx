@@ -79,44 +79,105 @@ export default function UsedInventory() {
 
       
 // ============================================================
+// FIND PROJECTS WITH PAYMENT HISTORY
+// ============================================================
+
+const projectIds = (projects || [])
+  .map((project) => project.id)
+  .filter(Boolean);
+
+let paidProjectIds = new Set();
+
+if (projectIds.length > 0) {
+  const { data: paymentEntries, error: paymentError } =
+    await supabase
+      .from("payments")
+      .select("project_id")
+      .in("project_id", projectIds);
+
+  if (paymentError) {
+    throw paymentError;
+  }
+
+  paidProjectIds = new Set(
+    (paymentEntries || []).map(
+      (payment) => payment.project_id
+    )
+  );
+}
+
 // ============================================================
 // OVERALL PROFIT
-// EXACT SAME CALCULATION AS DASHBOARD PROFIT KPI
+// Only projects with payment history are included.
+// Count project value once and sum all their plant costs.
 // ============================================================
 
-const dashboardProfit = (projects || []).reduce(
-  (sum, project) => {
-    const inventory = (usedData || []).find(
+const completedProjectNos = new Set(
+  (usedData || [])
+    .filter(
       (item) =>
-        item.project_no === project.project_no
-    );
+        String(item.plant_installation || "")
+          .trim()
+          .toLowerCase() === "completed"
+    )
+    .map((item) =>
+      String(item.project_no || "")
+        .trim()
+        .toLowerCase()
+    )
+    .filter(Boolean)
+);
+
+const eligibleProjects = (projects || []).filter((project) => {
+  const projectNo = String(project.project_no || "")
+    .trim()
+    .toLowerCase();
+
+  return (
+    paidProjectIds.has(project.id) &&
+    completedProjectNos.has(projectNo)
+  );
+});
+
+const eligibleProjectNos = new Set(
+  eligibleProjects
+    .map((project) =>
+      String(project.project_no || "")
+        .trim()
+        .toLowerCase()
+    )
+    .filter(Boolean)
+);
+
+const eligibleProjectValue = eligibleProjects.reduce(
+  (sum, project) =>
+    sum + Number(project.total_amount || 0),
+  0
+);
+
+const eligiblePlantCost = (usedData || []).reduce(
+  (sum, item) => {
+    const projectNo = String(item.project_no || "")
+      .trim()
+      .toLowerCase();
 
     if (
-      String(inventory?.plant_installation || "")
+      !eligibleProjectNos.has(projectNo) ||
+      String(item.plant_installation || "")
         .trim()
         .toLowerCase() !== "completed"
     ) {
       return sum;
     }
 
-    const projectCost = Number(
-      inventory?.total_plant_cost || 0
-    );
-
-    const projectValue = Number(
-      project.total_amount || 0
-    );
-
-    if (projectCost > 0) {
-      return sum + (projectValue - projectCost);
-    }
-
-    return sum;
+    return sum + Number(item.total_plant_cost || 0);
   },
   0
 );
 
-setTotalProfit(dashboardProfit);
+setTotalProfit(
+  eligibleProjectValue - eligiblePlantCost
+);
 
 
       // ============================================================
@@ -440,6 +501,7 @@ function handleCloseModal() {
     items.reduce(
       (acc, item) => {
 
+        
         const projectIdentity = item.project_no
   ? `project_${String(item.project_no).trim().toLowerCase()}`
   : `legacy_${item.plant_size}_${item.location}`;
@@ -1814,7 +1876,7 @@ return (
         </p>
 
         <p className="mt-2 text-xs font-medium text-white/80">
-          Same calculation as Dashboard Profit
+          Projects with payment history only
         </p>
       </div>
 
@@ -1887,6 +1949,10 @@ return (
               </th>
 
               <th className="border border-black px-3 py-2 text-center text-sm font-bold">
+                Profit %
+              </th>
+
+              <th className="border border-black px-3 py-2 text-center text-sm font-bold">
                 Action
               </th>
 
@@ -1907,6 +1973,16 @@ return (
 
               const profit =
                 getProfit(item);
+
+              const isCompleted =
+                String(item.plant_installation || "")
+                  .trim()
+                  .toLowerCase() === "completed";
+
+              const profitPercent =
+                plantValue > 0
+                  ? (profit / plantValue) * 100
+                  : 0;
 
 
               return (
@@ -1978,15 +2054,36 @@ return (
 
                   <td
                     className={`border border-black px-3 py-2 text-center font-bold ${
-                      profit >= 0
-                        ? "text-green-700"
-                        : "text-red-700"
+                      !isCompleted
+                        ? "text-gray-500"
+                        : profit > 0
+                          ? "text-green-700"
+                          : profit < 0
+                            ? "text-red-700"
+                            : "text-gray-500"
                     }`}
                   >
-                    ₹{" "}
-                    {formatCurrency(
-                      profit
-                    )}
+                    {isCompleted
+                      ? <>₹ {formatCurrency(profit)}</>
+                      : "-"}
+                  </td>
+
+                  {/* PROFIT PERCENTAGE */}
+
+                  <td
+                    className={`border border-black px-3 py-2 text-center font-bold ${
+                      !isCompleted
+                        ? "text-gray-500"
+                        : profitPercent > 0
+                          ? "text-green-700"
+                          : profitPercent < 0
+                            ? "text-red-700"
+                            : "text-gray-500"
+                    }`}
+                  >
+                    {isCompleted
+                      ? `${profitPercent.toFixed(2)}%`
+                      : "-"}
                   </td>
 
 
@@ -2118,7 +2215,7 @@ return (
               <tr>
 
                 <td
-                  colSpan="7"
+                  colSpan="8"
                   className="border border-black px-4 py-8 text-center text-gray-500"
                 >
                   No material consumption records found.
@@ -2157,12 +2254,16 @@ return (
     ====================================================== */}
 
     <ViewUsedInventoryModal
-  open={!!viewItem}
-  item={viewItem}
-  onClose={() => {
-    setViewItem(null);
-  }}
-/>
+      open={!!viewItem}
+      item={viewItem}
+      onClose={() => {
+        setViewItem(null);
+      }}
+      onSaved={async () => {
+        await loadUsedInventory();
+        setViewItem(null);
+      }}
+    />
 
   </div>
 );

@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+﻿import { supabase } from "./supabase";
 
 // =====================================================
 // HELPERS
@@ -302,8 +302,8 @@ function getPurchasedQuantity(row) {
   // stock is displayed/consumed in FEET.
   //
   // Example:
-  // 14 pieces Ã— 9 ft = 126 ft
-  // 6 pieces Ã— 21 ft = 126 ft
+  // 14 pieces ÃƒÆ’Ã¢â‚¬â€ 9 ft = 126 ft
+  // 6 pieces ÃƒÆ’Ã¢â‚¬â€ 21 ft = 126 ft
   // =====================================================
 
   if (name.includes("c channel")) {
@@ -380,8 +380,8 @@ function getInventoryCostPerUnit(row) {
 //
 // Example:
 //
-// 9ft  = â‚¹135.21 / ft
-// 21ft = â‚¹125.55 / ft
+// 9ft  = ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹135.21 / ft
+// 21ft = ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹125.55 / ft
 //
 // DO NOT divide by length_ft again.
 // ---------------------------------------------------
@@ -765,7 +765,7 @@ if (
    * already returns TOTAL FEET
    *
    * Example:
-   * 14 pieces Ã— 9ft = 126ft
+   * 14 pieces ÃƒÆ’Ã¢â‚¬â€ 9ft = 126ft
    *
    * Do NOT multiply by length again.
    */
@@ -1019,22 +1019,38 @@ async function getInventoryRows() {
 // =====================================================
 
 async function getConsumptionRows() {
-  const {
-    data,
-    error,
-  } =
-    await supabase
+  const [
+    usedInventoryResult,
+    plantConsumptionResult,
+  ] = await Promise.all([
+    supabase
       .from("used_inventory")
-      .select(`
-        id,
-        products
-      `);
+      .select("id, products"),
 
-  if (error) {
-    throw error;
+    supabase
+      .from("plant_material_consumption")
+      .select("id, products"),
+  ]);
+
+  if (usedInventoryResult.error) {
+    throw usedInventoryResult.error;
   }
 
-  return data || [];
+  if (plantConsumptionResult.error) {
+    throw plantConsumptionResult.error;
+  }
+
+  return [
+    ...(usedInventoryResult.data || []).map((record) => ({
+      ...record,
+      _source: "used_inventory",
+    })),
+
+    ...(plantConsumptionResult.data || []).map((record) => ({
+      ...record,
+      _source: "plant_material_consumption",
+    })),
+  ];
 }
 
 // =====================================================
@@ -1045,86 +1061,53 @@ function buildFIFOUsedMap(
   records,
   excludeId = null
 ) {
-  const usedMap =
-    new Map();
+  const usedMap = new Map();
 
-  for (
-    const record of
-      records || []
-  ) {
-    if (
-      excludeId &&
-      String(record.id) ===
-        String(excludeId)
-    ) {
-      continue;
+  for (const record of records || []) {
+
+    // A plain ID preserves the old Used Inventory behavior.
+    // An object can exclude a specific table and record.
+    if (excludeId !== null && excludeId !== undefined) {
+      const excludeSource =
+        typeof excludeId === "object"
+          ? excludeId.source || excludeId.table
+          : "used_inventory";
+
+      const excludeRecordId =
+        typeof excludeId === "object"
+          ? excludeId.id
+          : excludeId;
+
+      if (
+        String(record.id) === String(excludeRecordId) &&
+        record._source === excludeSource
+      ) {
+        continue;
+      }
     }
 
-    const products =
-      Array.isArray(
-        record.products
-      )
-        ? record.products
+    const products = Array.isArray(record.products)
+      ? record.products
+      : [];
+
+    for (const product of products) {
+      const allocations = Array.isArray(product?.fifo_allocations)
+        ? product.fifo_allocations
         : [];
 
-    for (
-      const product of
-        products
-    ) {
-      const allocations =
-        Array.isArray(
-          product?.fifo_allocations
-        )
-          ? product.fifo_allocations
-          : [];
+      for (const allocation of allocations) {
+        const inventoryId = allocation?.inventory_id;
+        const quantity = num(allocation?.quantity);
 
-      for (
-        const allocation of
-          allocations
-      ) {
-        const inventoryId =
-          allocation?.inventory_id;
-
-        const quantity =
-          num(
-            allocation?.quantity
-          );
-
-          console.log(
-  "FIFO ALLOCATION DEBUG:",
-  {
-    inventoryId,
-    quantity,
-    allocation,
-    product_name:
-      product?.product_name,
-    product_quantity:
-      product?.quantity,
-    product_length_ft:
-      product?.length_ft,
-  }
-);
-
-        if (
-          !inventoryId ||
-          quantity <= 0
-        ) {
+        if (!inventoryId || quantity <= 0) {
           continue;
         }
 
-        const key =
-          String(
-            inventoryId
-          );
+        const key = String(inventoryId);
 
         usedMap.set(
           key,
-          num(
-            usedMap.get(
-              key
-            )
-          ) +
-            quantity
+          num(usedMap.get(key)) + quantity
         );
       }
     }
@@ -1175,7 +1158,7 @@ function prepareInventoryRows(
       // Example:
       //
       // Purchase:
-      // 14 pieces Ã— 9ft
+      // 14 pieces ÃƒÆ’Ã¢â‚¬â€ 9ft
       //
       // Total stock:
       // 126ft
@@ -1372,7 +1355,7 @@ export async function getLiveInventoryStock(
      *
      * Example:
      *
-     * 14 pieces Ã— 9 ft
+     * 14 pieces ÃƒÆ’Ã¢â‚¬â€ 9 ft
      * = 126 ft
      *
      * Therefore we MUST NOT use
@@ -1940,7 +1923,7 @@ async function validateLiveStock(
      *
      * Example:
      *
-     * 14 pieces Ã— 9 ft = 126 ft
+     * 14 pieces ÃƒÆ’Ã¢â‚¬â€ 9 ft = 126 ft
      *
      * available_quantity = 126
      *
@@ -2071,7 +2054,7 @@ function allocateFIFO(
      * Example:
      *
      * Oldest purchase:
-     * 14 Ã— 9ft = 126ft
+     * 14 ÃƒÆ’Ã¢â‚¬â€ 9ft = 126ft
      *
      * Already used:
      * 108ft
@@ -2166,7 +2149,7 @@ function allocateFIFO(
 // COST PER FOOT
 // -----------------------------------------------
 //
-// inventory.unit_cost is already â‚¹ / ft.
+// inventory.unit_cost is already ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹ / ft.
 // Do NOT divide by sourceLength again.
 // -----------------------------------------------
 
@@ -2460,6 +2443,28 @@ async function calculateFIFOCost(
       usedMap
     );
 
+  // TEMPORARY FIFO DIAGNOSTIC FOR ALL PRODUCTS
+  console.group("FIFO INVENTORY DIAGNOSTIC");
+
+  console.table(
+    rows.map((row) => ({
+      id: row.id,
+      product: row.product_name,
+      company: row.company,
+      specification: row.specification,
+      category: row.category,
+      date: row.date,
+      purchased: row.purchased_quantity_live,
+      used: row.used_quantity_live,
+      remaining: row.remaining_quantity,
+      unit_cost: row.unit_cost,
+      fifo_unit_cost: row.fifo_unit_cost,
+      batch_id: row.batch_id,
+    }))
+  );
+
+  console.groupEnd();
+
  const outputProducts =
   products.map(
     (product) => ({
@@ -2522,6 +2527,22 @@ async function calculateFIFOCost(
 
     product.unit_cost =
       result.unit_price;
+
+          // TEMPORARY: LUMINOUS 3KW FIFO COMPARISON
+    if (
+      String(product.product_name || "").trim().toLowerCase() === "inverter" &&
+      String(product.company || "").trim().toLowerCase() === "luminous" &&
+      String(product.specification || "").trim().toLowerCase().includes("3")
+    ) {
+      console.log("LUMINOUS 3KW FIFO RESULT", {
+        master_id: product.master_id,
+        quantity_requested: required,
+        unit: product.unit,
+        total: result.total,
+        unit_price: result.unit_price,
+        allocations: result.allocations,
+      });
+    }
 
     // -------------------------------------------------
     // C CHANNEL INFORMATION
@@ -3325,13 +3346,9 @@ export async function addUsedInventory(
   const history =
     await getPendingFIFOHistory(form);
 
-  if (history) {
-    productsWithFIFO =
-      await restoreArchivedFIFOProducts(
-        productsWithFIFO,
-        history
-      );
-  }
+  // Always use freshly calculated FIFO based on
+  // the quantities entered in the current form.
+  // Do not override them with deleted-record allocations.
 
   const materialCost =
     productsWithFIFO.reduce(
@@ -3610,7 +3627,7 @@ async function syncInventoryUsedQuantities() {
         row.used_quantity
       );
 
-    // Nothing changed â€” skip this row completely.
+    // Nothing changed ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â skip this row completely.
     if (
       currentUsedQuantity ===
       usedQuantity
@@ -3717,4 +3734,7 @@ export {
   getProductKey,
   getProductUnit,
   calculateFIFOCost,
+  validateLiveStock,
 };
+
+

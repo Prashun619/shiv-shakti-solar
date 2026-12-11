@@ -2450,86 +2450,63 @@ drawMaterialHeader();
       // FINAL CALCULATION
       // =====================================================
 
-      y += 6;
-
-      drawSectionTitle(
-        "FINAL CALCULATION"
-      );
+      startNewPage("FINAL CALCULATION");
 
       const summaryRows = [
-        {
-          label: "PRODUCT COST",
-          value:
-            `Rs. ${formatAmount(
-              productCost
-            )}`,
-          valueColor: BLACK,
-        },
-        {
-          label: "ADDITIONAL CHARGES",
-          value:
-            `Rs. ${formatAmount(
-              extraCost
-            )}`,
-          valueColor: BLACK,
-        },
-        {
-          label: "TOTAL COST",
-          value:
-            `Rs. ${formatAmount(
-              plantCost
-            )}`,
-          valueColor: GREEN,
-        },
-      ];
+  {
+    label: "PRODUCT COST",
+    value: `Rs. ${formatAmount(productCost)}`,
+    valueColor: BLACK,
+  },
+  {
+    label: "ADDITIONAL CHARGES",
+    value: `Rs. ${formatAmount(extraCost)}`,
+    valueColor: BLACK,
+  },
+  {
+    label: "TOTAL COST",
+    value: `Rs. ${formatAmount(plantCost)}`,
+    valueColor: GREEN,
+  },
+];
 
-      const summaryLabelWidth =
-        contentWidth * 0.58;
+      const summaryLabelWidth = contentWidth * 0.58;
+      const summaryValueWidth = contentWidth - summaryLabelWidth;
+      const summaryRowHeight = 8;
 
-      const summaryValueWidth =
-        contentWidth -
-        summaryLabelWidth;
+      summaryRows.forEach((row) => {
+        drawCell(
+          margin,
+          y,
+          summaryLabelWidth,
+          summaryRowHeight,
+          row.label,
+          {
+            fill: WHITE,
+            textColor: BLACK,
+            bold: true,
+            fontSize: 8.5,
+            wrap: false,
+          }
+        );
 
-      const summaryRowHeight =
-        8;
+        drawCell(
+          margin + summaryLabelWidth,
+          y,
+          summaryValueWidth,
+          summaryRowHeight,
+          row.value,
+          {
+            fill: WHITE,
+            textColor: row.valueColor || BLACK,
+            bold: true,
+            fontSize: 8.5,
+            wrap: false,
+          }
+        );
 
-      summaryRows.forEach(
-        (row) => {
-          drawCell(
-            margin,
-            y,
-            summaryLabelWidth,
-            summaryRowHeight,
-            row.label,
-            {
-              fill: WHITE,
-              textColor: BLACK,
-              bold: true,
-              fontSize: 8.5,
-              wrap: false,
-            }
-          );
-
-          drawCell(
-            margin +
-              summaryLabelWidth,
-            y,
-            summaryValueWidth,
-            summaryRowHeight,
-            row.value,
-            {
-              fill: WHITE,
-              textColor: BLACK,
-              bold: true,
-              fontSize: 8.5,
-              wrap: false,
-            }
-          );
-
-          y +=
-            summaryRowHeight;
-        }
-      );
+        y += summaryRowHeight;
+      });
 
       // =====================================================
       // FOOTER

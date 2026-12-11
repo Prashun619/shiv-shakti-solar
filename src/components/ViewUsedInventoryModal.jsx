@@ -1,14 +1,234 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
+import { getAvailableProductSerials } from "../services/serialManagementService";
+
+function RegisteredSerialPicker({
+  value,
+  options = [],
+  selectedValues = [],
+  loading = false,
+  disabled = false,
+  onChange,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const currentValue = String(value || "").trim();
+  const normalize = (entry) => String(entry || "").trim().toLowerCase();
+
+  const currentOption = options.find(
+    (option) => normalize(option.serial_number) === normalize(currentValue)
+  );
+
+  const isLegacyValue = Boolean(currentValue) && !currentOption;
+
+  const filteredOptions = options.filter((option) => {
+    const serial = String(option.serial_number || "").trim();
+    if (!serial) return false;
+
+    const alreadySelected = selectedValues.some(
+      (selected) => normalize(selected) === normalize(serial)
+    );
+    if (alreadySelected) return false;
+
+    const searchText = serial.toLowerCase();
+
+    return searchText.includes(query.trim().toLowerCase());
+  });
+
+  const chooseSerial = (serial) => {
+    onChange(serial);
+    setQuery("");
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="relative min-w-[190px] text-left font-normal">
+      <input
+        type="text"
+        value={isOpen ? query : currentValue}
+        disabled={disabled}
+        placeholder={loading ? "Loading serials..." : "Search serial number"}
+        onFocus={() => {
+          if (!disabled) {
+            setQuery("");
+            setIsOpen(true);
+          }
+        }}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setIsOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setIsOpen(false);
+            setQuery("");
+          }
+        }}
+        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
+      />
+
+      {!disabled && isOpen && (
+        <div className="absolute left-0 top-full z-50 mt-1 max-h-56 w-full min-w-[240px] overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 text-left shadow-xl">
+          {currentValue && (
+            <button
+              type="button"
+              onClick={() => chooseSerial("")}
+              className="block w-full rounded-md px-3 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50"
+            >
+              Clear current serial
+            </button>
+          )}
+
+          {isLegacyValue && (
+            <div className="px-3 py-2 text-xs text-amber-700">
+              Existing legacy serial: {currentValue}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="px-3 py-3 text-xs text-slate-500">Loading registered serials...</div>
+          ) : filteredOptions.length > 0 ? (
+            filteredOptions.map((option) => (
+              <button
+                key={option.id || option.serial_number}
+                type="button"
+                onClick={() => chooseSerial(option.serial_number)}
+                className="block w-full rounded-md px-3 py-2 text-left hover:bg-blue-50"
+              >
+                <span className="block text-sm font-semibold text-slate-800">
+                  {option.serial_number}
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="px-3 py-3 text-xs text-slate-500">
+              No available registered serials found.
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => { setIsOpen(false); setQuery(""); }}
+            className="mt-1 block w-full border-t border-slate-100 px-3 py-2 text-center text-xs font-semibold text-slate-500 hover:bg-slate-50"
+          >
+            Close
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 export default function ViewUsedInventoryModal({
   open,
   onClose,
   item,
+  onSaved,
   pdfMode = false,
 }) {
   const [plantTotalValue, setPlantTotalValue] = useState(0);
   const [inventoryUnits, setInventoryUnits] = useState([]);
+  const [editableEntries, setEditableEntries] = useState([]);
+  const [serialOptions, setSerialOptions] = useState({});
+  const [serialLoading, setSerialLoading] = useState({});
+  const [savingSerials, setSavingSerials] = useState(false);
+  const [serialSaveError, setSerialSaveError] = useState("");
+
+  const sourceRecords =
+    Array.isArray(item?.allEntries) && item.allEntries.length
+      ? item.allEntries
+      : item
+        ? [item]
+        : [];
+
+  // Load registered serial options from each original database record.
+  useEffect(() => {
+    let active = true;
+
+    async function loadRegisteredSerialOptions() {
+      if (!open || !item) {
+        setEditableEntries([]);
+        setSerialOptions({});
+        setSerialLoading({});
+        setSerialSaveError("");
+        return;
+      }
+
+      const records = sourceRecords.map((entry) => ({
+        ...entry,
+        products: (entry.products || []).map((product) => ({
+          ...product,
+          serial_numbers: Array.isArray(product.serial_numbers)
+            ? [...product.serial_numbers]
+            : [],
+          inverter_models: Array.isArray(product.inverter_models)
+            ? [...product.inverter_models]
+            : [],
+        })),
+      }));
+
+      setEditableEntries(records);
+      setSerialOptions({});
+      setSerialSaveError("");
+
+      const requests = [];
+      const loadingKeys = {};
+
+      records.forEach((entry) => {
+        (entry.products || []).forEach((product, productIndex) => {
+          const category = String(
+            product.category || product.product_name || ""
+          ).trim().toLowerCase();
+
+          const isSerialProduct =
+            category === "panel" || category === "inverter";
+
+          if (!isSerialProduct || !product.master_id || !entry.id) {
+            return;
+          }
+
+          const key = `${entry.id}:${productIndex}`;
+          loadingKeys[key] = true;
+
+          requests.push(
+            getAvailableProductSerials(product.master_id, entry.id)
+              .then((options) => ({ key, options: options || [] }))
+              .catch((error) => {
+                console.error(
+                  "Unable to load registered serials:",
+                  key,
+                  error
+                );
+                return { key, options: [] };
+              })
+          );
+        });
+      });
+
+      setSerialLoading(loadingKeys);
+
+      const results = await Promise.all(requests);
+
+      if (!active) return;
+
+      const nextOptions = {};
+      results.forEach(({ key, options }) => {
+        nextOptions[key] = options;
+      });
+
+      setSerialOptions(nextOptions);
+      setSerialLoading({});
+    }
+
+    loadRegisteredSerialOptions();
+
+    return () => {
+      active = false;
+    };
+  }, [open, item]);
+
 
   useEffect(() => {
     async function loadPlantTotalValue() {
@@ -73,6 +293,74 @@ export default function ViewUsedInventoryModal({
 
   loadInventoryUnits();
 }, [open, item]);
+
+  const handleSerialChange = (entryId, productIndex, serialIndex, value) => {
+    setEditableEntries((previous) =>
+      previous.map((entry) => {
+        if (entry.id !== entryId) return entry;
+
+        return {
+          ...entry,
+          products: entry.products.map((product, index) => {
+            if (index !== productIndex) return product;
+
+            const serialNumbers = [...(product.serial_numbers || [])];
+            while (serialNumbers.length <= serialIndex) {
+              serialNumbers.push("");
+            }
+            serialNumbers[serialIndex] = value;
+
+            return { ...product, serial_numbers: serialNumbers };
+          }),
+        };
+      })
+    );
+    setSerialSaveError("");
+  };
+
+  const handleSaveSerials = async () => {
+    if (savingSerials) return;
+
+    setSavingSerials(true);
+    setSerialSaveError("");
+
+    try {
+      const changedEntries = editableEntries.filter((entry) => {
+        const original = sourceRecords.find(
+          (record) => record.id === entry.id
+        );
+
+        if (!original || !Array.isArray(original.products)) return false;
+
+        return entry.products.some((product, productIndex) =>
+          JSON.stringify(product.serial_numbers || []) !==
+          JSON.stringify(original.products[productIndex]?.serial_numbers || [])
+        );
+      });
+
+      for (const entry of changedEntries) {
+        const { error } = await supabase
+          .from("used_inventory")
+          .update({ products: entry.products })
+          .eq("id", entry.id)
+          .select("id")
+          .single();
+
+        if (error) throw error;
+      }
+
+      if (changedEntries.length > 0) {
+        await onSaved?.();
+      }
+    } catch (error) {
+      console.error("Unable to save serial assignments:", error);
+      setSerialSaveError(
+        error?.message || "Unable to save serial assignments. Please try again."
+      );
+    } finally {
+      setSavingSerials(false);
+    }
+  };
 
 if (!open || !item) return null;
 
@@ -409,6 +697,11 @@ console.log(
           product.inverter_models
         );
 
+        const productSerialSlots = Array.from(
+          { length: Math.max(Number(product.quantity || 0), productSerialNumbers.length) },
+          (_, serialIndex) => productSerialNumbers[serialIndex] || ""
+        );
+
         if (!acc[key]) {
   acc[key] = {
     ...product,
@@ -455,7 +748,7 @@ console.log(
               Number(product.total || 0),
 
             serial_numbers:
-              [...productSerialNumbers],
+              [...productSerialSlots],
 
             inverter_models:
               [...productInverterModels],
@@ -467,13 +760,11 @@ console.log(
           acc[key].total +=
             Number(product.total || 0);
 
-          // Merge serial numbers
-          if (productSerialNumbers.length) {
-            acc[key].serial_numbers = [
-              ...(acc[key].serial_numbers || []),
-              ...productSerialNumbers,
-            ];
-          }
+          // Merge serial numbers while preserving empty positions.
+          acc[key].serial_numbers = [
+            ...(acc[key].serial_numbers || []),
+            ...productSerialSlots,
+          ];
 
           // Merge inverter models
           if (productInverterModels.length) {
@@ -522,6 +813,79 @@ console.log(
   const inverterProducts = allProducts.filter(
     (product) => isInverter(product)
   );
+
+  // Map grouped display products back to their original database serial slots.
+  const getProductGroupKey = (product) => {
+    const unitPrice = Number(
+      product.unit_price ?? product.unit_cost ?? product.price ?? 0
+    );
+
+    return (
+      (product.product_name || "") + "_" +
+      (product.category || "") + "_" +
+      (product.company || "") + "_" +
+      (product.specification || "") + "_" +
+      unitPrice
+    );
+  };
+
+  const getSourceSerialSlots = (displayProduct) => {
+    if (!displayProduct) return [];
+
+    const targetKey = getProductGroupKey(displayProduct);
+
+    return editableEntries.flatMap((entry) =>
+      (entry.products || []).flatMap((sourceProduct, sourceProductIndex) => {
+        if (
+          Number(sourceProduct.quantity || 0) <= 0 ||
+          getProductGroupKey(sourceProduct) !== targetKey
+        ) {
+          return [];
+        }
+
+        const serials = Array.isArray(sourceProduct.serial_numbers)
+          ? sourceProduct.serial_numbers
+          : [];
+
+        const slotCount = Math.max(
+          Number(sourceProduct.quantity || 0),
+          serials.length
+        );
+
+        return Array.from({ length: slotCount }, (_, serialIndex) => ({
+          entryId: entry.id,
+          productIndex: sourceProductIndex,
+          serialIndex,
+          serial: serials[serialIndex] || "",
+          masterId: sourceProduct.master_id || null,
+        }));
+      })
+    );
+  };
+
+  // Exclude the current slot, but block assignments already used by the same variant.
+  const getSelectedSerials = (masterId, currentSlot) =>
+    editableEntries.flatMap((entry) =>
+      (entry.products || []).flatMap((product, productIndex) => {
+        if (String(product.master_id || "") !== String(masterId || "")) {
+          return [];
+        }
+
+        const serials = Array.isArray(product.serial_numbers)
+          ? product.serial_numbers
+          : [];
+
+        return serials.filter((serial, serialIndex) => {
+          const isCurrentSlot =
+            String(entry.id) === String(currentSlot?.entryId) &&
+            productIndex === currentSlot?.productIndex &&
+            serialIndex === currentSlot?.serialIndex;
+
+          return !isCurrentSlot && Boolean(String(serial || "").trim());
+        });
+      })
+    );
+
 
   // ============================================================
   // ADDITIONAL CHARGES
@@ -1086,179 +1450,267 @@ console.log(
 
       
 {/* ===================================================
-    PANEL / INVERTER DETAILS
+    PANEL / INVERTER SERIAL NUMBERS
 ==================================================== */}
 
-{(panelProducts.length > 0 ||
-  inverterProducts.length > 0) && (
+{(panelProducts.length > 0 || inverterProducts.length > 0) && (() => {
+  const panelSlots = panelProducts.flatMap((product) =>
+    getSourceSerialSlots(product)
+  );
 
-  <div className="mt-8">
+  const inverterSlots = inverterProducts.flatMap((product) =>
+    getSourceSerialSlots(product)
+  );
 
-    <h3 className="text-xl font-bold border-l-4 border-indigo-700 pl-3 mb-4">
-      Panel / Inverter Details
-    </h3>
+  const panelQuantity = panelProducts.reduce(
+    (total, product) => total + Number(product.quantity || 0),
+    0
+  );
 
-    <div className="overflow-x-auto rounded-lg border border-black shadow-sm">
+  const assignedPanelCount = panelSlots.filter(
+    (slot) => String(slot.serial || "").trim()
+  ).length;
 
-      <table className="w-full min-w-[1000px] border-collapse text-sm">
+  const panelRemaining = Math.max(
+    0,
+    panelQuantity - assignedPanelCount
+  );
 
-        <thead className="bg-gradient-to-r from-indigo-700 to-blue-700 text-white">
+  const panelRegisteredSlots = panelSlots.filter(
+    (slot) => slot.masterId
+  );
 
-  <tr>
+  const inverterRegisteredSlots = inverterSlots.filter(
+    (slot) => slot.masterId
+  );
 
-    <th className="border border-black px-4 py-3 text-center text-xs font-bold">
-      Product
-    </th>
+  const getOptionsForSlots = (slots) => {
+    const uniqueOptions = new Map();
 
-    <th className="border border-black px-4 py-3 text-center text-xs font-bold">
-      Serial Number
-    </th>
+    slots.forEach((slot) => {
+      const key = `${slot.entryId}:${slot.productIndex}`;
+      (serialOptions[key] || []).forEach((option) => {
+        const serial = String(option.serial_number || "").trim();
+        if (serial) {
+          uniqueOptions.set(serial.toLowerCase(), option);
+        }
+      });
+    });
 
-    <th className="border border-black px-4 py-3 text-center text-xs font-bold">
-      Inverter Company
-    </th>
+    return Array.from(uniqueOptions.values());
+  };
 
-    <th className="border border-black px-4 py-3 text-center text-xs font-bold">
-      Model
-    </th>
+  const panelOptions = getOptionsForSlots(panelRegisteredSlots);
+  const inverterOptions = getOptionsForSlots(inverterRegisteredSlots);
 
-    <th className="border border-black px-4 py-3 text-center text-xs font-bold">
-      Inverter Serial Number
-    </th>
+  const panelSelectedValues = panelSlots
+    .map((slot) => slot.serial)
+    .filter((serial) => String(serial || "").trim());
 
-  </tr>
+  const inverterSelectedValues = inverterSlots
+    .map((slot) => slot.serial)
+    .filter((serial) => String(serial || "").trim());
 
-</thead>
+  const panelLoading = panelRegisteredSlots.some((slot) =>
+    Boolean(serialLoading[`${slot.entryId}:${slot.productIndex}`])
+  );
 
-        <tbody>
+  const inverterLoading = inverterRegisteredSlots.some((slot) =>
+    Boolean(serialLoading[`${slot.entryId}:${slot.productIndex}`])
+  );
 
-  {panelProducts.flatMap((product, productIndex) => {
+  const panelCompany = [...new Set(
+    panelProducts.map((product) => product.company).filter(Boolean)
+  )].join(", ");
 
-    const serials =
-      cleanArray(product.serial_numbers)
-        .filter(Boolean);
+  const inverterCompany = [...new Set(
+    inverterProducts.map((product) => product.company).filter(Boolean)
+  )].join(", ");
 
-    const quantity =
-      Number(product.quantity || 0);
+  const inverterModel = [...new Set(
+    inverterProducts.flatMap((product) => {
+      const models = cleanArray(product.inverter_models).filter(Boolean);
+      return models.length ? models : [product.specification].filter(Boolean);
+    })
+  )].join(", ");
 
-    const count =
-      Math.max(quantity, serials.length);
-
-    // Use the first inverter for the first panel row
-    const inverter =
-      inverterProducts[0] || null;
-
-    const inverterSerials =
-      cleanArray(
-        inverter?.serial_numbers
-      ).filter(Boolean);
-
-    const inverterModels =
-      cleanArray(
-        inverter?.inverter_models
-      ).filter(Boolean);
-
-    const inverterCompany =
-      inverter?.company || "";
-
-    const inverterModel =
-      inverterModels[0] ||
-      inverter?.specification ||
-      "";
-
-    const inverterSerial =
-      inverterSerials[0] || "";
-
-    return Array.from(
-      { length: count },
-      (_, index) => {
-
-        const isFirstRow =
-          productIndex === 0 &&
-          index === 0;
-
-        return (
-          <tr
-            key={`panel-${productIndex}-${index}`}
-            className="hover:bg-blue-50 transition"
-          >
-
-            {/* PRODUCT */}
-
-            <td className="border border-black px-4 py-3 text-center align-middle font-semibold text-slate-800">
-
-              {index === 0
-                ? [
-                    product.company,
-                    "Panel",
-                    product.specification,
-                  ]
-                    .filter(Boolean)
-                    .join(" ")
-                : ""}
-
-            </td>
-
-
-            {/* PANEL SERIAL NUMBER */}
-
-            <td className="border border-black px-4 py-3 text-center align-middle font-semibold text-slate-800">
-
-              {serials[index] || "-"}
-
-            </td>
-
-
-            {/* INVERTER COMPANY */}
-
-            <td className="border border-black px-4 py-3 text-center align-middle font-semibold text-slate-800">
-
-              {isFirstRow
-                ? inverterCompany
-                : ""}
-
-            </td>
-
-
-            {/* INVERTER MODEL */}
-
-            <td className="border border-black px-4 py-3 text-center align-middle font-semibold text-slate-800">
-
-              {isFirstRow
-                ? inverterModel
-                : ""}
-
-            </td>
-
-
-            {/* INVERTER SERIAL NUMBER */}
-
-            <td className="border border-black px-4 py-3 text-center align-middle font-semibold text-slate-800">
-
-              {isFirstRow
-                ? inverterSerial
-                : ""}
-
-            </td>
-
-          </tr>
-        );
-
-      }
+  const renderAssignedSerials = (slots, type) => {
+    const assigned = slots.filter(
+      (slot) => String(slot.serial || "").trim()
     );
 
-  })}
+    if (!assigned.length) {
+      return <span className="text-slate-400">-</span>;
+    }
 
-</tbody>
+    return (
+      <div className="flex flex-col items-center gap-2">
+        {assigned.map((slot) => (
+          <div
+            key={`${type}-${slot.entryId}-${slot.productIndex}-${slot.serialIndex}`}
+            className="inline-flex items-center justify-center gap-2"
+          >
+            <span className="break-all">{slot.serial}</span>
 
-      </table>
+            {!pdfMode && (
+              <button
+                type="button"
+                disabled={savingSerials}
+                title="Remove serial number"
+                onClick={() =>
+                  handleSerialChange(
+                    slot.entryId,
+                    slot.productIndex,
+                    slot.serialIndex,
+                    ""
+                  )
+                }
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-100 text-sm font-bold text-red-600 hover:bg-red-200 disabled:opacity-50"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
 
+  const assignNextSerial = (slots, value) => {
+    const target = slots.find(
+      (slot) =>
+        slot.masterId &&
+        !String(slot.serial || "").trim()
+    );
+
+    if (!target || !value) return;
+
+    handleSerialChange(
+      target.entryId,
+      target.productIndex,
+      target.serialIndex,
+      value
+    );
+  };
+
+  return (
+    <div className="mt-8">
+      <h3 className="mb-4 border-l-4 border-indigo-700 pl-3 text-xl font-bold">
+        Panel / Inverter Serial Numbers
+      </h3>
+
+      {!pdfMode && (
+        <div className="mb-5 grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-3">
+
+          <div className="min-w-0">
+            <label className="mb-2 block text-sm font-semibold text-slate-700">
+              Panel Serial Number
+            </label>
+
+            <RegisteredSerialPicker
+              value=""
+              options={panelOptions}
+              selectedValues={panelSelectedValues}
+              loading={panelLoading}
+              disabled={
+                savingSerials ||
+                panelRemaining <= 0 ||
+                !panelRegisteredSlots.some((slot) => !String(slot.serial || "").trim())
+              }
+              onChange={(value) => assignNextSerial(panelRegisteredSlots, value)}
+            />
+          </div>
+
+          <div className="min-w-0">
+            <label className="mb-2 block text-sm font-semibold text-slate-700">
+              Panel Qty
+            </label>
+
+            <div className="flex min-h-[42px] items-center rounded-lg border border-slate-300 bg-white px-4">
+              <span className="text-lg font-bold text-indigo-700">
+                {panelRemaining}
+              </span>
+              <span className="ml-2 text-xs text-slate-500">
+                Remaining
+              </span>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <label className="mb-2 block text-sm font-semibold text-slate-700">
+              Inverter Serial Number
+            </label>
+
+            <RegisteredSerialPicker
+              value=""
+              options={inverterOptions}
+              selectedValues={inverterSelectedValues}
+              loading={inverterLoading}
+              disabled={
+                savingSerials ||
+                !inverterRegisteredSlots.some((slot) => !String(slot.serial || "").trim())
+              }
+              onChange={(value) => assignNextSerial(inverterRegisteredSlots, value)}
+            />
+          </div>
+
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-lg border border-black shadow-sm">
+        <table className="w-full min-w-[1000px] border-collapse text-sm">
+          <thead className="bg-gradient-to-r from-indigo-700 to-blue-700 text-white">
+            <tr>
+              <th className="border border-black px-4 py-3 text-center text-xs font-bold">
+                Panel Company
+              </th>
+
+              <th className="border border-black px-4 py-3 text-center text-xs font-bold">
+                Panel Serial Number
+              </th>
+
+              <th className="border border-black px-4 py-3 text-center text-xs font-bold">
+                Inverter Company
+              </th>
+
+              <th className="border border-black px-4 py-3 text-center text-xs font-bold">
+                Model
+              </th>
+
+              <th className="border border-black px-4 py-3 text-center text-xs font-bold">
+                Inverter Serial Number
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr className="hover:bg-blue-50">
+              <td className="border border-black px-4 py-4 text-center align-middle font-semibold text-slate-800">
+                {panelCompany || "-"}
+              </td>
+
+              <td className="border border-black px-4 py-4 text-center align-middle font-semibold text-slate-800">
+                {renderAssignedSerials(panelSlots, "panel")}
+              </td>
+
+              <td className="border border-black px-4 py-4 text-center align-middle font-semibold text-slate-800">
+                {inverterCompany || "-"}
+              </td>
+
+              <td className="border border-black px-4 py-4 text-center align-middle font-semibold text-slate-800">
+                {inverterModel || "-"}
+              </td>
+
+              <td className="border border-black px-4 py-4 text-center align-middle font-semibold text-slate-800">
+                {renderAssignedSerials(inverterSlots, "inverter")}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-
-  </div>
-
-)}
-
+  );
+})()}
           {/* ===================================================
               COST SUMMARY
           ==================================================== */}
@@ -1339,14 +1791,32 @@ console.log(
 =================================================== */}
 
 {!pdfMode && (
-  <div className="flex justify-end mt-8">
+  <div className="mt-8">
 
-    <button
-      onClick={onClose}
-      className="bg-gradient-to-r from-indigo-700 to-blue-700 hover:from-indigo-800 hover:to-blue-800 shadow-lg hover:shadow-xl transition-all duration-300 text-white px-8 py-3 rounded-xl font-semibold"
-    >
-      Close
-    </button>
+    {serialSaveError && (
+      <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {serialSaveError}
+      </div>
+    )}
+
+    <div className="flex justify-end gap-3">
+      <button
+        type="button"
+        onClick={onClose}
+        className="bg-slate-600 hover:bg-slate-700 transition text-white px-6 py-3 rounded-xl font-semibold"
+      >
+        Close
+      </button>
+
+      <button
+        type="button"
+        onClick={handleSaveSerials}
+        disabled={savingSerials}
+        className="bg-gradient-to-r from-indigo-700 to-blue-700 hover:from-indigo-800 hover:to-blue-800 disabled:opacity-60 disabled:cursor-not-allowed shadow-lg transition-all text-white px-8 py-3 rounded-xl font-semibold"
+      >
+        {savingSerials ? "Saving..." : "Save Serial Changes"}
+      </button>
+    </div>
 
   </div>
 )}

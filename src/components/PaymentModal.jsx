@@ -39,6 +39,27 @@ const [selectedCustomer, setSelectedCustomer] = useState("");
 const [selectedProject, setSelectedProject] = useState("");
 
 useEffect(() => {
+  const selectedProjectData = customers
+    .find((customer) => String(customer.id) === String(selectedCustomer))
+    ?.projects?.find(
+      (project) => String(project.id) === String(selectedProject)
+    );
+
+  const remainingAmount = Number(selectedProjectData?.remaining || 0);
+  const enteredAmount = Number(amount || 0);
+
+  if (
+    remainingAmount > 0 &&
+    enteredAmount > 0 &&
+    enteredAmount === remainingAmount
+  ) {
+    setPaymentType("Final Payment");
+  } else {
+    setPaymentType("Installment");
+  }
+}, [amount, selectedCustomer, selectedProject, customers]);
+
+useEffect(() => {
 
   if (open) {
 
@@ -451,11 +472,7 @@ value={customer.id}
 
   value={paymentType}
 
-  onChange={(e)=>
-    setPaymentType(
-      e.target.value
-    )
-  }
+  disabled
 
 >
 

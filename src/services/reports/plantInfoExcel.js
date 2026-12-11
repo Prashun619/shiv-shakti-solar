@@ -24,12 +24,14 @@ export async function exportPlantInfoExcel(rows = []) {
   "Customer Name",
   "Plant Size",
   "Panel Company",
+  "Panel Specification",
   "Panel Serial Numbers",
   "Inverter Company",
+  "Inverter Model",
   "Inverter Serial Numbers",
 ];
 
-  sheet.mergeCells("A1:H1");
+  sheet.mergeCells("A1:J1");
   sheet.getCell("A1").value = "SHIV SHAKTI SOLAR ENERGY";
   sheet.getCell("A1").font = {
     bold: true,
@@ -47,7 +49,7 @@ export async function exportPlantInfoExcel(rows = []) {
   };
   sheet.getRow(1).height = 30;
 
-  sheet.mergeCells("A2:H2");
+  sheet.mergeCells("A2:J2");
   sheet.getCell("A2").value = "Plant Information Report";
   sheet.getCell("A2").font = { bold: true, size: 14 };
   sheet.getCell("A2").alignment = {
@@ -83,8 +85,10 @@ export async function exportPlantInfoExcel(rows = []) {
   item.customer_name || "-",
   formatPlantSize(item.plant_size),
   item.panel_company || "-",
+  item.panel_specification || "-",
   (item.panel_serial_numbers || []).join("\n") || "-",
   item.inverter_company || "-",
+  item.inverter_model || "-",
   (item.inverter_serial_numbers || []).join("\n") || "-",
 ]);
 
@@ -106,15 +110,17 @@ export async function exportPlantInfoExcel(rows = []) {
     { width: 25 },
     { width: 14 },
     { width: 20 },
+    { width: 28 },
+    { width: 25 },
     { width: 20 },
-    { width: 35 },
+    { width: 28 },
     { width: 35 },
   ];
 
   sheet.views = [{ state: "frozen", ySplit: 3 }];
   sheet.autoFilter = {
     from: "A3",
-    to: "H3",
+    to: "J3",
   };
 
   const buffer = await workbook.xlsx.writeBuffer();
