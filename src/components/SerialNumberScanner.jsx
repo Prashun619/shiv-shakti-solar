@@ -142,7 +142,7 @@ export default function SerialNumberScanner({ onDetected }) {
         ref={fileInputRef}
         type="file"
         accept="image/*"
-        capture="environment"
+
         className="hidden"
         onChange={handlePhoto}
       />
