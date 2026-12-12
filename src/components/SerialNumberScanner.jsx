@@ -6,7 +6,6 @@ export default function SerialNumberScanner({ onDetected }) {
   const [cameraActive, setCameraActive] = useState(false);
   const [processingPhoto, setProcessingPhoto] = useState(false);
   const [error, setError] = useState("");
-  const fileInputRef = useRef(null);
   const onDetectedRef = useRef(onDetected);
   const scannerId = `serial-scanner-${useId().replace(/:/g, "")}`;
 
@@ -123,29 +122,43 @@ export default function SerialNumberScanner({ onDetected }) {
             setCameraActive((active) => !active);
           }}
           disabled={processingPhoto}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          title={cameraActive ? "Close Camera" : "Live Camera Scan"}
+          aria-label={cameraActive ? "Close Camera" : "Live Camera Scan"}
+          className="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {cameraActive ? "Close Camera" : "Live Camera Scan"}
+          {cameraActive ? (
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
+              <path d="m4 4 16 16" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+          )}
         </button>
 
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={processingPhoto || cameraActive}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+        <label
+          title="Scan from Gallery"
+          aria-label="Scan from Gallery"
+          className={`flex h-11 w-11 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 ${processingPhoto || cameraActive ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-indigo-100"}`}
         >
-          {processingPhoto ? "Reading Photo..." : "Scan from Photo"}
-        </button>
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="m21 15-5-5L5 21" />
+          </svg>
+          <input
+            type="file"
+            accept="image/*"
+            disabled={processingPhoto || cameraActive}
+            onChange={handlePhoto}
+            className="sr-only"
+          />
+        </label>
       </div>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-
-        className="hidden"
-        onChange={handlePhoto}
-      />
 
       {cameraActive && (
         <div className="overflow-hidden rounded-lg border border-blue-200 bg-black p-2">
