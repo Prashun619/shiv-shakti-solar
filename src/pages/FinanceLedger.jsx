@@ -1603,14 +1603,109 @@ async function handleBulkDelete() {
     rounded-lg
     px-3
     py-2
-    w-72
+    w-full
+    sm:w-72
     outline-none
   "
 />
 
           </div>
 
-          <div className="overflow-x-auto">
+          {/* MOBILE TRANSACTION CARDS */}
+          <div className="sm:hidden space-y-3 p-3">
+            {loading ? (
+              <div className="text-center py-6 font-semibold text-gray-500">
+                Loading transactions...
+              </div>
+            ) : selectedTransactions.length === 0 ? (
+              <div className="text-center py-6 font-semibold text-gray-500">
+                No transactions found
+              </div>
+            ) : (
+              selectedTransactions.map((item) => (
+                <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm space-y-2">
+                  {selectedBlock === "customer" ? (
+                    <>
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-xs text-gray-500">Project No.</span>
+                        <button type="button" onClick={() => openTransactionView(item)} className="font-bold text-blue-700">
+                          {item.project_no || "-"}
+                        </button>
+                      </div>
+                      <div className="flex justify-between gap-2 text-sm">
+                        <span className="text-gray-500">Date</span>
+                        <span>{item.date ? new Date(item.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }).replaceAll(" ", "-") : "-"}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-xs text-gray-500">Date</span>
+                      <button type="button" onClick={() => openTransactionView(item)} className="font-bold text-blue-700">
+                        {item.date ? new Date(item.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }).replaceAll(" ", "-") : "-"}
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span className="text-gray-500">Paid By</span>
+                    <span className="font-medium text-right">{item.paid_by || "-"}</span>
+                  </div>
+
+                  {selectedBlock !== "customer" && (
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="text-gray-500">{selectedBlock === "vendor" ? "Company Name" : "Transaction Type"}</span>
+                      <span className="font-medium text-right">
+                        {selectedBlock === "dealer" || selectedBlock === "vendor" ? item.company || "-" : item.type || "-"}
+                      </span>
+                    </div>
+                  )}
+
+                  {selectedBlock !== "dealer" && selectedBlock !== "expense" && (
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="text-gray-500">Mode</span>
+                      <span>{item.payment_mode || "-"}</span>
+                    </div>
+                  )}
+
+                  {selectedBlock !== "customer" && (
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="text-gray-500">Payment Type</span>
+                      <span className={`font-semibold ${item.type === "Income" ? "text-green-600" : "text-red-600"}`}>
+                        {item.type === "Income" ? "Credit" : "Debit"}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between items-center gap-2 border-t pt-2">
+                    <span className="text-sm text-gray-500">Amount</span>
+                    <span className={`font-bold ${item.type === "Income" ? "text-green-700" : "text-red-600"}`}>
+                      {money(item.amount)}
+                    </span>
+                  </div>
+
+                  {selectedBlock !== "customer" && (
+                    <div className="text-sm break-words">
+                      <span className="text-gray-500">Description: </span>
+                      {item.remarks || "-"}
+                    </div>
+                  )}
+
+                  {(selectedBlock === "expense" || selectedBlock === "dealer" || selectedBlock === "vendor") && (
+                    <div className="flex gap-2 border-t pt-2">
+                      <button type="button" onClick={() => startEdit(item)} className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-bold">
+                        Edit
+                      </button>
+                      <button type="button" onClick={() => handleDelete(item)} className="flex-1 bg-red-600 text-white px-3 py-2 rounded-lg text-sm font-bold">
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table
               className="
                 w-full
@@ -2059,7 +2154,87 @@ async function handleBulkDelete() {
     </div>
   )}
 
-<div className="overflow-x-auto">
+<div className="sm:hidden space-y-3 mb-4">
+  {plantExpenses.length === 0 ? (
+    <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-gray-500 font-semibold">
+      No plant expense records found
+    </div>
+  ) : (
+    <>
+      {plantExpenses.map((item, index) => (
+        <div
+          key={`${item.project_id || item.project_no}-${index}`}
+          className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm space-y-3"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-gray-500">PROJECT NO</div>
+              <button
+                type="button"
+                onClick={() => setViewPlantExpense(item)}
+                className="font-bold text-blue-700 hover:text-blue-900 break-all text-left"
+              >
+                {item.project_no}
+              </button>
+            </div>
+            <div className="text-right shrink-0">
+              <div className="text-xs font-semibold text-gray-500">PLANT SIZE</div>
+              <div className="font-semibold">{formatPlantSize(item.plant_size)}</div>
+            </div>
+          </div>
+
+          <div>
+            <div className="text-xs font-semibold text-gray-500">CUSTOMER NAME</div>
+            <div className="font-semibold text-gray-900 break-words">{item.customer_name}</div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-gray-500">LOCATION</div>
+              <div className="text-sm break-words">{item.location}</div>
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-gray-500">PAYMENT TYPE</div>
+              <div className="text-sm break-words">{item.payment_type}</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+            <div>
+              <div className="text-xs font-semibold text-gray-500">TOTAL COST</div>
+              <div className="font-semibold text-blue-800">{money(item.total_cost)}</div>
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-gray-500">TOTAL EXPENSE</div>
+              <div className="font-bold text-orange-700">{money(item.total_expense)}</div>
+            </div>
+          </div>
+        </div>
+      ))}
+
+      <div className="rounded-xl border border-orange-200 bg-orange-100 p-4 space-y-2">
+        <div className="font-bold text-center">TOTAL</div>
+        <div className="flex justify-between gap-3">
+          <span className="text-sm font-semibold">Total Cost</span>
+          <span className="font-bold text-blue-800">
+            {money(
+              plantExpenses.reduce(
+                (sum, item) => sum + Number(item.total_cost || 0),
+                0
+              )
+            )}
+          </span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span className="text-sm font-semibold">Total Expense</span>
+          <span className="font-bold text-orange-700">{money(totalPlantExpense)}</span>
+        </div>
+      </div>
+    </>
+  )}
+</div>
+
+<div className="hidden sm:block overflow-x-auto">
   <table
             className="
               min-w-full

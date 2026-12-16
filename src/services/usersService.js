@@ -21,7 +21,7 @@ export async function getUsers() {
       settings,
       billing,
       investments,
-      invoices,
+      invoices
     `)
     .order("full_name");
 

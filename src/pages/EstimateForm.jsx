@@ -556,8 +556,8 @@ useEffect(() => {
 }, [isPdfMode, isLoading]);
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
-      <div className="mx-auto mb-4 flex justify-end print:hidden">
+    <div className="min-h-screen overflow-x-hidden bg-gray-100 p-2 sm:p-4">
+      <div className="mx-auto mb-4 flex flex-wrap justify-end gap-2 print:hidden">
       <button
   type="button"
   onClick={() => window.location.href = "/estimate"}
@@ -581,7 +581,8 @@ useEffect(() => {
   <p className="text-center">Loading quotation...</p>
 ) : (
 
-      <main className="quotation-page mx-auto bg-white p-0 text-black">
+        <div className="w-full overflow-x-auto">
+          <main className="quotation-page mx-auto bg-white p-0 text-black">
         {/* Company Header */}
         <header className="quotation-header">
           <div className="flex items-center gap-4">
@@ -637,9 +638,9 @@ useEffect(() => {
 </div>
 
 {/* Customer Details */}
-<div className="mt-4 grid grid-cols-12 items-center gap-3 text-sm">
+<div className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-12 sm:items-center">
   {/* Customer Name */}
-  <div className="col-span-5 flex min-w-0 items-center gap-2">
+  <div className="col-span-1 flex min-w-0 items-center gap-2 sm:col-span-5">
     <label
       htmlFor="customerName"
       className="shrink-0 whitespace-nowrap font-bold"
@@ -660,7 +661,7 @@ useEffect(() => {
   </div>
 
   {/* Location */}
-  <div className="col-span-4 flex min-w-0 items-center gap-2">
+  <div className="col-span-1 flex min-w-0 items-center gap-2 sm:col-span-4">
     <label
       htmlFor="customerLocation"
       className="shrink-0 font-bold"
@@ -681,7 +682,7 @@ useEffect(() => {
   </div>
 
   {/* Plant Size */}
-  <div className="col-span-3 flex min-w-0 items-center gap-2">
+  <div className="col-span-1 flex min-w-0 items-center gap-2 sm:col-span-3">
     <label
       htmlFor="plantSize"
       className="shrink-0 whitespace-nowrap font-bold"
@@ -712,6 +713,7 @@ useEffect(() => {
 
 
 
+</header>
 {/* Quotation Items Table */}
 <table className="mt-5 w-full table-fixed border-collapse text-center text-xs">
   <colgroup>
@@ -946,8 +948,8 @@ useEffect(() => {
 
 </div>
           
-        </header>
       </main>
+      </div>
 )}
       <style>{`
         @page {
@@ -988,6 +990,38 @@ useEffect(() => {
           }
         }
 
+        /* MOBILE QUOTATION FIT */
+        @media screen and (max-width: 640px) {
+          .quotation-page {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            padding: 3mm;
+            box-sizing: border-box;
+          }
+
+          .quotation-page * {
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+          }
+
+          .quotation-page table {
+            width: 100%;
+            table-layout: fixed;
+          }
+
+          .quotation-page th,
+          .quotation-page td {
+            padding: 2px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+          }
+
+          .quotation-page .quotation-header h1 {
+            font-size: clamp(16px, 5vw, 30px);
+          }
+        }
         @media print {
           html, body {
             margin: 0 !important;

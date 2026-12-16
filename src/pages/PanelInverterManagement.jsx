@@ -261,7 +261,84 @@ export default function PanelInverterManagement() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* MOBILE SERIAL CARDS */}
+          <div className="space-y-3 p-3 sm:hidden">
+            {filteredSerials.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${
+                      item.inventory?.product_name === "Panel"
+                        ? "bg-cyan-100 text-cyan-800"
+                        : "bg-indigo-100 text-indigo-800"
+                    }`}>
+                      {item.inventory?.product_name || "Not available"}
+                    </span>
+                    <p className="mt-2 break-all text-sm font-bold text-gray-900">
+                      {item.serial_number}
+                    </p>
+                  </div>
+
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(item.status)}`}>
+                    {formatStatus(item.status)}
+                  </span>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-gray-100 pt-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500">Specification</p>
+                    <p className="mt-1 break-words text-sm font-medium text-gray-800">
+                      {item.inventory?.specification || "Not available"}
+                    </p>
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500">Company</p>
+                    <p className="mt-1 break-words text-sm font-medium text-gray-800">
+                      {item.inventory?.company || "Not available"}
+                    </p>
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500">Supplier</p>
+                    <p className="mt-1 break-words text-sm text-gray-700">
+                      {item.inventory?.supplier || "Not available"}
+                    </p>
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500">Registered</p>
+                    <p className="mt-1 text-sm text-gray-700">
+                      {formatDate(item.inventory?.date)}
+                    </p>
+                  </div>
+
+                  <div className="col-span-2 min-w-0">
+                    <p className="text-xs text-gray-500">Assign To</p>
+                    <p className="mt-1 break-words text-sm text-gray-700">
+                      {item.assignedCustomer || "Not assigned"}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => openHistory(item)}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+                >
+                  <History size={16} />
+                  View History
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* DESKTOP SERIAL TABLE */}
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full min-w-[850px] border-collapse text-center text-sm">
               <thead className="bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-700 text-xs font-bold uppercase tracking-wide text-white">
                 <tr>
@@ -316,20 +393,21 @@ export default function PanelInverterManagement() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
       {/* HISTORY MODAL */}
       {selectedSerial && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-5"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-2 sm:p-5"
           onClick={() => setSelectedSerial(null)}
         >
           <div
-            className="max-h-[85vh] w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[85vh]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-gray-200 p-5">
+            <div className="flex items-start justify-between border-b border-gray-200 p-4 sm:p-5">
               <div className="min-w-0">
                 <h2 className="text-lg font-bold text-gray-900">
                   Serial Number History
@@ -349,7 +427,7 @@ export default function PanelInverterManagement() {
               </button>
             </div>
 
-            <div className="max-h-[65vh] overflow-y-auto p-5">
+            <div className="max-h-[calc(90dvh-150px)] overflow-y-auto p-4 sm:max-h-[65vh] sm:p-5">
               <div className="mb-5 grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-4">
                 <div>
                   <p className="text-xs text-gray-500">Product</p>
@@ -415,7 +493,7 @@ export default function PanelInverterManagement() {
               )}
             </div>
 
-            <div className="flex justify-end border-t border-gray-200 p-4">
+            <div className="flex justify-end border-t border-gray-200 p-3 sm:p-4">
               <button
                 type="button"
                 onClick={() => setSelectedSerial(null)}

@@ -1627,8 +1627,29 @@ const unitPrice =
     masterItem
   );
 
-// Do not show out-of-stock inverter variants
-if (Number(stock) <= 0) {
+// Allow the already-saved inverter to remain available in Edit,
+// even when its current Master Inventory stock is zero.
+const isSavedInverter =
+  item &&
+  Array.isArray(item.products) &&
+  item.products.some((savedProduct) => {
+    const savedCategory = normalizeName(savedProduct.category);
+    const savedName = normalizeName(savedProduct.product_name);
+    const savedModel = normalizeName(
+      Array.isArray(savedProduct.inverter_models)
+        ? savedProduct.inverter_models[0]
+        : savedProduct.inverter_model || ""
+    );
+
+    return (
+      (savedCategory === "inverter" || savedName === "inverter") &&
+      normalizeName(savedProduct.company) === normalizeName(company) &&
+      normalizeName(savedProduct.specification) === normalizeName(specification) &&
+      (!savedModel || savedModel === normalizeName(inverterModel))
+    );
+  });
+
+if (Number(stock) <= 0 && !isSavedInverter) {
   return null;
 }
 
@@ -3852,6 +3873,45 @@ if (Array.isArray(payload.products)) {
       inverterQty
     );
 
+    // TEMPORARY INVERTER DIAGNOSTICS
+if (open && item) {
+  console.log("EDIT INVERTER DIAGNOSTICS", {
+    savedInverterProducts: (item.products || [])
+      .filter((p) =>
+        normalizeName(p.category) === "inverter" ||
+        normalizeName(p.product_name) === "inverter"
+      )
+      .map((p) => ({
+        category: p.category,
+        product_name: p.product_name,
+        company: p.company,
+        quantity: p.quantity,
+        qty: p.qty,
+        inverter_model: p.inverter_model,
+        inverter_models: p.inverter_models,
+        serial_count: Array.isArray(p.serial_numbers)
+          ? p.serial_numbers.filter(Boolean).length
+          : 0,
+      })),
+    restoredInverterMaterials: materials
+      .filter((m) =>
+        m.is_variant &&
+        normalizeName(m.category) === "inverter"
+      )
+      .map((m) => ({
+        company: m.company,
+        inverter_model: m.inverter_model,
+        qty: m.qty,
+        selected_variant: m.selected_variant,
+      })),
+    inverterModels,
+    inverterSerialCount: serialNumbers.inverter.filter(Boolean).length,
+    inverterSerialArrayLength: serialNumbers.inverter.length,
+    inverterQty,
+    panelQty,
+  });
+}
+
   // ==========================================================
   // CLOSE
   // ==========================================================
@@ -3865,9 +3925,9 @@ if (Array.isArray(payload.products)) {
   // ==========================================================
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60">
+    <div className="fixed inset-0 z-50 overflow-x-hidden bg-black/60">
       <div
-        className="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 w-full h-full overflow-y-auto"
+        className="w-full h-full min-w-0 overflow-x-hidden overflow-y-auto bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50"
         onWheel={(e) => {
           if (
             e.target.type ===
@@ -3877,7 +3937,7 @@ if (Array.isArray(payload.products)) {
           }
         }}
       >
-        <div className="p-8 max-w-[1600px] mx-auto">
+        <div className="w-full min-w-0 max-w-[1600px] mx-auto p-3 sm:p-8">
 
           {/* ==================================================
               HEADER
@@ -3912,7 +3972,7 @@ if (Array.isArray(payload.products)) {
               CUSTOMER DETAILS
           ================================================== */}
 
-          <div className="border border-blue-200 rounded-2xl p-6 mb-8 bg-white/90 shadow-lg shadow-blue-100">
+          <div className="min-w-0 border border-blue-200 rounded-2xl p-3 sm:p-6 mb-8 bg-white/90 shadow-lg shadow-blue-100">
             <h3 className="text-xl font-bold mb-5 text-blue-700 flex items-center gap-2">
               <span className="w-2 h-7 bg-blue-600 rounded-full"></span>
               Customer Details
@@ -4104,7 +4164,118 @@ if (Array.isArray(payload.products)) {
                 No materials available in stock.
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="sm:hidden space-y-3 mb-4">
+                {materials.map((material) => {
+                  const qty = Number(material.qty || 0);
+                  const unitPrice = Number(material.unit_price || 0);
+                  const total = qty * unitPrice;
+
+                  const productName = String(material.product_name || "").trim().toLowerCase();
+                  const isCChannel = productName.includes("c channel");
+                  const liveStock = Math.max(0, Number(material.stock || 0) - qty);
+
+                  const unit = String(material.unit || "").trim().toLowerCase();
+                  let displayUnit = "Nos";
+
+                  if (isCChannel || ["ft", "feet", "foot"].includes(unit)) {
+                    displayUnit = "Ft";
+                  } else if (["mtr", "meter", "metre", "meters", "metres"].includes(unit)) {
+                    displayUnit = "Mtr";
+                  } else if (["kg", "kgs"].includes(unit)) {
+                    displayUnit = "Kg";
+                  }
+
+                  return (
+                    <div key={material.id} className="min-w-0 rounded-xl border border-indigo-200 bg-white p-3 shadow-sm">
+                      <div className="font-bold text-slate-800 break-words">
+                        {material.product_name}
+                      </div>
+
+                      {material.is_variant && (
+                        <select
+                          value={material.selected_master_id || ""}
+                          onChange={(e) => handleVariantChange(material.id, e.target.value)}
+                          className="mt-2 w-full min-w-0 border border-indigo-300 rounded-lg p-2 bg-white text-sm"
+                        >
+                          <option value="">Select</option>
+                          {material.variants.map((variant) => (
+                            <option key={variant.master_id} value={variant.master_id}>
+                              {variant.product_name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <div className="text-xs text-slate-500">Category</div>
+                          <div className="font-medium break-words">{material.category || "-"}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-slate-500">Available Stock</div>
+                          <div className="font-semibold">{liveStock} {displayUnit}</div>
+                        </div>
+                      </div>
+
+                      <div className="mt-3">
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">
+                          Qty Used
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max={material.stock}
+                          step="0.01"
+                          disabled={material.is_variant && !material.selected_variant}
+                          value={material.qty || ""}
+                          onChange={(e) => handleMaterialQtyChange(material.id, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+
+                              const qtyInputs = Array.from(
+                                document.querySelectorAll('input[data-material-qty="true"]')
+                              );
+
+                              const currentIndex = qtyInputs.indexOf(e.currentTarget);
+                              const nextInput = qtyInputs[currentIndex + 1];
+
+                              if (nextInput) {
+                                nextInput.focus();
+                                nextInput.select();
+                              }
+                            }
+                          }}
+                          data-material-qty="true"
+                          className="w-full border border-gray-300 rounded-lg p-2 text-right focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                        />
+                      </div>
+
+                      <div className="mt-3 flex justify-between gap-2 text-sm">
+                        <div>
+                          <div className="text-xs text-slate-500">Unit Price</div>
+                          <div className="font-semibold">{"\u20B9"} {unitPrice.toFixed(2)}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-xs text-slate-500">Total</div>
+                          <div className="font-bold text-green-700">{"\u20B9"} {total.toFixed(2)}</div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMaterial(material.id)}
+                        className="mt-3 w-full px-4 py-2 rounded-lg font-semibold bg-red-600 hover:bg-red-700 text-white"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden sm:block w-full min-w-0 max-w-full overflow-x-auto">
                 <table className="w-full border-collapse">
 
                   <thead>
@@ -4396,6 +4567,7 @@ if (Array.isArray(payload.products)) {
 
                 </table>
               </div>
+            </>
             )}
           </div>
 
@@ -4860,7 +5032,70 @@ if (Array.isArray(payload.products)) {
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto border border-gray-200 rounded-lg">
+                  <div className="sm:hidden space-y-3 mb-4">
+                    <div className="rounded-xl border border-purple-200 bg-white p-3">
+                      <div className="mb-2 text-xs font-bold uppercase text-slate-500">Panel</div>
+                      <div className="text-sm font-semibold text-slate-800">
+                        Company: {panelMaterial?.company || "-"}
+                      </div>
+                      <div className="mt-2 text-sm font-semibold text-slate-800">Serial Numbers</div>
+                      <div className="mt-2 space-y-2">
+                        {serialNumbers.panel.map((serial, index) => {
+                          if (!String(serial || "").trim()) return null;
+                          return (
+                            <div key={`mobile-panel-${index}`} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2">
+                              <span className="min-w-0 break-all text-sm font-medium text-gray-800">{serial}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleSerialNumberChange("panel", index, "")}
+                                title="Remove panel serial"
+                                className="shrink-0 h-7 w-7 rounded-full bg-red-50 text-red-600 font-bold"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                        {!serialNumbers.panel.some(serial => String(serial || "").trim()) && (
+                          <span className="text-sm text-gray-400">No panel serial assigned</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-purple-200 bg-white p-3">
+                      <div className="mb-2 text-xs font-bold uppercase text-slate-500">Inverter</div>
+                      <div className="text-sm font-semibold text-slate-800">
+                        Company: {inverterMaterial?.company || "-"}
+                      </div>
+                      <div className="mt-1 break-words text-sm font-semibold text-slate-800">
+                        Model: {inverterModels.filter((model) => String(model || "").trim()).join(", ") || inverterMaterial?.inverter_model || "-"}
+                      </div>
+                      <div className="mt-2 text-sm font-semibold text-slate-800">Serial Numbers</div>
+                      <div className="mt-2 space-y-2">
+                        {serialNumbers.inverter.map((serial, index) => {
+                          if (!String(serial || "").trim()) return null;
+                          return (
+                            <div key={`mobile-inverter-${index}`} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2">
+                              <span className="min-w-0 break-all text-sm font-medium text-gray-800">{serial}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleSerialNumberChange("inverter", index, "")}
+                                title="Remove inverter serial"
+                                className="shrink-0 h-7 w-7 rounded-full bg-red-50 text-red-600 font-bold"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                        {!serialNumbers.inverter.some(serial => String(serial || "").trim()) && (
+                          <span className="text-sm text-gray-400">No inverter serial assigned</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="hidden sm:block overflow-x-auto border border-gray-200 rounded-lg">
                     <table className="w-full text-sm">
                       <thead className="bg-gray-100">
                         <tr>

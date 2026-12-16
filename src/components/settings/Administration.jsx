@@ -344,7 +344,7 @@ async function handleDeleteUser(user) {
 
     <div>
 
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
 
         <h2 className="text-2xl font-bold text-slate-800">
           User Management
@@ -352,14 +352,14 @@ async function handleDeleteUser(user) {
 
        <button
   onClick={() => setShowUserModal(true)}
-  className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-semibold"
+  className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-semibold"
 >
   + Create User
 </button>
 
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-300">
+      <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-300">
 
         <table className="w-full">
 
@@ -482,11 +482,73 @@ Delete
 
       </div>
 
+<div className="sm:hidden space-y-3">
+  {users.length === 0 ? (
+    <div className="rounded-xl border border-slate-300 bg-white p-6 text-center text-slate-500">
+      No Users Found
+    </div>
+  ) : (
+    users.map((user) => (
+      <div key={user.id} className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm space-y-3">
+        <div>
+          <p className="text-xs font-medium text-slate-500">Name</p>
+          <p className="font-semibold text-slate-800 break-words">{user.full_name}</p>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-slate-500">Username</p>
+          <p className="text-slate-700 break-all">{user.username}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+            user.role === "Admin"
+              ? "bg-red-100 text-red-700"
+              : "bg-blue-100 text-blue-700"
+          }`}>
+            {user.role}
+          </span>
+
+          <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+            user.active
+              ? "bg-green-100 text-green-700"
+              : "bg-slate-200 text-slate-700"
+          }`}>
+            {user.active ? "Active" : "Inactive"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 border-t border-slate-200 pt-3">
+          <button
+            onClick={() => handleEditUser(user)}
+            className="rounded-lg bg-indigo-50 px-2 py-2 text-sm font-semibold text-indigo-700"
+          >
+            Edit
+          </button>
+
+          <button
+            onClick={() => openResetPassword(user)}
+            className="rounded-lg bg-orange-50 px-2 py-2 text-sm font-semibold text-orange-700"
+          >
+            Reset
+          </button>
+
+          <button
+            onClick={() => handleDeleteUser(user)}
+            className="rounded-lg bg-red-50 px-2 py-2 text-sm font-semibold text-red-700"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    ))
+  )}
+</div>
 {showUserModal && (
 
-<div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+<div className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 overflow-y-auto p-3 sm:p-4">
 
-  <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg">
+  <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-6 w-full max-w-lg my-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto">
 
     <h2 className="text-2xl font-bold mb-5">
   {editingUser ? "Edit User" : "Create User"}
@@ -610,7 +672,7 @@ Password Strength: {passwordStrength.label}
     Module Permissions
   </h3>
 
-  <div className="grid grid-cols-2 gap-3">
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
     {
     [
@@ -657,7 +719,7 @@ Password Strength: {passwordStrength.label}
 
     </div>
 
-    <div className="flex justify-end gap-3 mt-6">
+    <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-6">
 
       <button
   onClick={() => {
@@ -689,9 +751,9 @@ Password Strength: {passwordStrength.label}
 
 {showResetModal && (
 
-<div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+<div className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 overflow-y-auto p-3 sm:p-4">
 
-  <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
+  <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-6 w-full max-w-md my-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto">
 
     <h2 className="text-2xl font-bold mb-4">
       Reset Password
@@ -756,7 +818,7 @@ Password Strength: {resetPasswordStrength.label}
 </p>
 
 
-    <div className="flex justify-end gap-3 mt-6">
+    <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-6">
 
 
       <button

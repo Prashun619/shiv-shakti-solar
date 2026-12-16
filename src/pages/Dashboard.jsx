@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
+import { Capacitor } from "@capacitor/core";
+import AndroidDashboard from "../mobile/AndroidDashboard";
 
 import {
   Users,
@@ -45,6 +47,7 @@ ChartJS.register(
 );
 
 export default function Dashboard() {
+  const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 
   const [stats, setStats] = useState({
     customers: 0,
@@ -982,6 +985,19 @@ export default function Dashboard() {
      RETURN
   ====================================================== */
 
+  if (isAndroid) {
+    return (
+      <AndroidDashboard
+        stats={stats}
+        recentCustomers={recentCustomers}
+        recentProjects={recentProjects}
+        dashboardCharts={dashboardCharts}
+        currentDate={currentDate}
+        currentTime={currentTime}
+        formatIndianAmount={formatIndianAmount}
+      />
+    );
+  }
   return (
 
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 p-6 text-slate-800">

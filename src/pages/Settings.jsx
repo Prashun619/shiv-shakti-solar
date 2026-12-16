@@ -389,10 +389,10 @@ const passwordStrength =
 
   return (
 
-    <div className="p-6 bg-slate-100 min-h-screen">
+    <div className="p-3 sm:p-6 bg-slate-100 min-h-screen">
 
 
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-300 p-6">
+      <div className="bg-white rounded-2xl shadow-xl border border-slate-300 p-4 sm:p-6">
 
 
        
@@ -472,12 +472,12 @@ activeTab==="about"
 
 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-<div className="border rounded-xl p-5 bg-slate-50 h-full">
+<div className="border rounded-xl p-4 sm:p-5 bg-slate-50 h-full">
   <h3 className="text-xl font-bold mb-6">
     👤 Account Details
   </h3>
 
-    <div className="grid grid-cols-2 gap-x-6 gap-y-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-5">
 
     <div>
       <label className="text-sm text-slate-500">Full Name</label>
@@ -512,7 +512,7 @@ activeTab==="about"
 
     {/* Right Side - Change Password */}
 
-    <div className="border rounded-xl p-5 bg-slate-50">
+    <div className="border rounded-xl p-4 sm:p-5 bg-slate-50">
 
   <h3 className="text-xl font-bold mb-6">
     🔑 Change Password
@@ -652,7 +652,7 @@ currentUser?.role === "Admin" && (
 ℹ️ About
 </h2>
 
-<div className="bg-slate-50 border border-slate-300 rounded-xl p-6 space-y-2">
+<div className="bg-slate-50 border border-slate-300 rounded-xl p-4 sm:p-6 space-y-2">
 
 <p><strong>Application:</strong> Shiv Shakti Solar</p>
 

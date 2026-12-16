@@ -22,6 +22,9 @@ import { useEffect, useState } from "react";
 
 import { supabase } from "./services/supabase";
 
+import { Capacitor } from "@capacitor/core";
+import AndroidShell from "./mobile/AndroidShell";
+
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
@@ -346,6 +349,8 @@ export default function App() {
 
   const navigate = useNavigate();
 
+  const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+
 
   // ============================================================
   // LOGOUT
@@ -405,6 +410,312 @@ export default function App() {
   // APPLICATION
   // ============================================================
 
+  const appRoutes = (
+<Routes>
+
+  {/* Redirect logged-in users away from the login page */}
+  <Route
+    path="/login"
+    element={<Navigate to="/" replace />}
+  />
+
+
+              {/* ==================================================
+                  DASHBOARD
+              ================================================== */}
+
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+{/* CUSTOMER SERVICE */}
+
+<Route
+  path="/customer-service"
+  element={
+    <ProtectedRoute>
+      <CustomerService currentUser={currentUser} />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/letterhead-documents"
+  element={
+    <ProtectedRoute>
+      {currentUser?.role === "Admin" ? (
+        <LetterheadDocuments currentUser={currentUser} />
+      ) : (
+        <Navigate to="/" replace />
+      )}
+    </ProtectedRoute>
+  }
+/>
+
+              {/* ==================================================
+                  CUSTOMERS
+              ================================================== */}
+
+              <Route
+                path="/customers"
+                element={
+                  <ProtectedRoute permission="customers">
+                    <Customers />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* ==================================================
+                  MASTER INVENTORY
+              ================================================== */}
+
+              <Route
+                path="/master-inventory"
+                element={
+                  <ProtectedRoute permission="inventory">
+                    <MasterInventory />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* ==================================================
+                  INVENTORY
+              ================================================== */}
+
+              <Route
+                path="/inventory"
+                element={
+                  <ProtectedRoute permission="inventory">
+                    <Inventory />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* ==================================================
+                  MATERIAL CONSUMPTION
+              ================================================== */}
+
+              <Route
+                path="/panel-inverter-management"
+                element={
+                  <ProtectedRoute permission="inventory">
+                    <PanelInverterManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/used-inventory"
+                element={
+                  <ProtectedRoute permission="used_inventory">
+                    <UsedInventory />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* ==================================================
+                  FINANCE
+              ================================================== */}
+
+              <Route
+                path="/finance"
+                element={
+                  <ProtectedRoute permission="billing">
+                    <FinanceLedger />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* ==================================================
+                  INVESTMENTS
+              ================================================== */}
+
+              <Route
+                path="/investments"
+                element={
+                  <ProtectedRoute permission="investments">
+                    <Investments />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* ==================================================
+                  BILLING
+              ================================================== */}
+
+              <Route
+                path="/billing"
+                element={
+                  <ProtectedRoute permission="billing">
+                    <Billing />
+                  </ProtectedRoute>
+                }
+              />
+
+
+
+              {/* ==================================================
+                  INVOICE
+              ================================================== */}
+
+
+
+<Route
+  path="/invoice/new-design"
+  element={
+    <ProtectedRoute permission="invoices">
+      <NewInvoice />
+    </ProtectedRoute>
+  }
+/>
+              {/* ==================================================
+                  CREATE INVOICE
+              ================================================== */}
+
+              <Route
+                path="/invoice/new"
+                element={
+                  <ProtectedRoute permission="invoices">
+                    <CreateInvoice />
+                  </ProtectedRoute>
+                }
+              />
+
+{/* ==================================================}
+    ESTIMATE
+  ================================================== */}
+
+  <Route
+  path="/estimate"
+  element={
+    <ProtectedRoute>
+      <Estimate />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/estimate/new"
+  element={
+    <ProtectedRoute>
+      <EstimateForm />
+    </ProtectedRoute>
+  }
+/>
+
+{/* ==================================================}
+      PAYMENT RECEIPT
+  ================================================== */}
+  <Route
+  path="/payment-receipt"
+  element={
+    <ProtectedRoute permission="invoices">
+      <PaymentReceipt />
+    </ProtectedRoute>
+  }
+/>
+
+
+              {/* ==================================================
+                  PLANT COSTING
+              ================================================== */}
+
+              <Route
+                path="/plant-costing"
+                element={
+                  <ProtectedRoute permission="settings">
+                    <PlantCosting />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* ==================================================
+                  PLANT COSTING BY SIZE
+              ================================================== */}
+
+              <Route
+                path="/plant-costing/:size"
+                element={
+                  <ProtectedRoute permission="settings">
+                    <PlantCosting />
+                  </ProtectedRoute>
+                }
+              />
+
+
+
+{/*==================================================================
+         WORK COMPLETION REPORT
+         =========================================================*/}
+
+         <Route
+  path="/work-completion-report"
+  element={
+    <ProtectedRoute>
+      <WorkCompletionReport currentUser={currentUser} />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/work-completion-report/new"
+  element={
+    <ProtectedRoute>
+      <WorkCompletionReportForm />
+    </ProtectedRoute>
+  }
+/>
+
+              {/* ==================================================
+                  SETTINGS
+              ================================================== */}
+
+              <Route
+                path="/settings"
+                element={
+                  <ProtectedRoute permission="settings">
+                    <Settings />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              {/* ==================================================
+                  REPORTS
+              ================================================== */}
+
+              <Route
+                path="/reports"
+                element={
+                  <ProtectedRoute permission="reports">
+                    <Reports />
+                  </ProtectedRoute>
+                }
+              />
+
+            </Routes>
+  );
+
+  if (isAndroid) {
+    return (
+      <AndroidShell currentUser={currentUser} onLogout={handleLogout}>
+        <div className="w-full min-w-0">
+          {appRoutes}
+        </div>
+      </AndroidShell>
+    );
+  }
   return (
     <>
 
@@ -416,6 +727,7 @@ export default function App() {
       <div
         className="
           h-screen
+          h-[100dvh]
           flex
           bg-gradient-to-br
           from-slate-50
@@ -529,7 +841,7 @@ border-[#CBD5E1]
               "
             >
 
-              
+
 
 
               {/* ==================================================
@@ -922,300 +1234,7 @@ border-[#CBD5E1]
             "
           >
 
-    <Routes>
-
-  {/* Redirect logged-in users away from the login page */}
-  <Route
-    path="/login"
-    element={<Navigate to="/" replace />}
-  />
-
-
-              {/* ==================================================
-                  DASHBOARD
-              ================================================== */}
-
-              <Route
-                path="/"
-                element={
-                  <ProtectedRoute>
-                    <Dashboard />
-                  </ProtectedRoute>
-                }
-              />
-
-{/* CUSTOMER SERVICE */}
-
-<Route
-  path="/customer-service"
-  element={
-    <ProtectedRoute>
-      <CustomerService currentUser={currentUser} />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="/letterhead-documents"
-  element={
-    <ProtectedRoute>
-      {currentUser?.role === "Admin" ? (
-        <LetterheadDocuments currentUser={currentUser} />
-      ) : (
-        <Navigate to="/" replace />
-      )}
-    </ProtectedRoute>
-  }
-/>
-
-              {/* ==================================================
-                  CUSTOMERS
-              ================================================== */}
-
-              <Route
-                path="/customers"
-                element={
-                  <ProtectedRoute permission="customers">
-                    <Customers />
-                  </ProtectedRoute>
-                }
-              />
-
-
-              {/* ==================================================
-                  MASTER INVENTORY
-              ================================================== */}
-
-              <Route
-                path="/master-inventory"
-                element={
-                  <ProtectedRoute permission="inventory">
-                    <MasterInventory />
-                  </ProtectedRoute>
-                }
-              />
-
-
-              {/* ==================================================
-                  INVENTORY
-              ================================================== */}
-
-              <Route
-                path="/inventory"
-                element={
-                  <ProtectedRoute permission="inventory">
-                    <Inventory />
-                  </ProtectedRoute>
-                }
-              />
-
-
-              {/* ==================================================
-                  MATERIAL CONSUMPTION
-              ================================================== */}
-
-              <Route
-                path="/panel-inverter-management"
-                element={
-                  <ProtectedRoute permission="inventory">
-                    <PanelInverterManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/used-inventory"
-                element={
-                  <ProtectedRoute permission="used_inventory">
-                    <UsedInventory />
-                  </ProtectedRoute>
-                }
-              />
-
-
-              {/* ==================================================
-                  FINANCE
-              ================================================== */}
-
-              <Route
-                path="/finance"
-                element={
-                  <ProtectedRoute permission="billing">
-                    <FinanceLedger />
-                  </ProtectedRoute>
-                }
-              />
-
-
-              {/* ==================================================
-                  INVESTMENTS
-              ================================================== */}
-
-              <Route
-                path="/investments"
-                element={
-                  <ProtectedRoute permission="investments">
-                    <Investments />
-                  </ProtectedRoute>
-                }
-              />
-
-
-              {/* ==================================================
-                  BILLING
-              ================================================== */}
-
-              <Route
-                path="/billing"
-                element={
-                  <ProtectedRoute permission="billing">
-                    <Billing />
-                  </ProtectedRoute>
-                }
-              />
-
-
-
-              {/* ==================================================
-                  INVOICE
-              ================================================== */}
-
-             
-
-<Route
-  path="/invoice/new-design"
-  element={
-    <ProtectedRoute permission="invoices">
-      <NewInvoice />
-    </ProtectedRoute>
-  }
-/>
-              {/* ==================================================
-                  CREATE INVOICE
-              ================================================== */}
-
-              <Route
-                path="/invoice/new"
-                element={
-                  <ProtectedRoute permission="invoices">
-                    <CreateInvoice />
-                  </ProtectedRoute>
-                }
-              />
-
-{/* ==================================================}
-    ESTIMATE
-  ================================================== */}
-
-  <Route
-  path="/estimate"
-  element={
-    <ProtectedRoute>
-      <Estimate />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="/estimate/new"
-  element={
-    <ProtectedRoute>
-      <EstimateForm />
-    </ProtectedRoute>
-  }
-/>
-
-{/* ==================================================}
-      PAYMENT RECEIPT
-  ================================================== */}
-  <Route
-  path="/payment-receipt"
-  element={
-    <ProtectedRoute permission="invoices">
-      <PaymentReceipt />
-    </ProtectedRoute>
-  }
-/>
-
-
-              {/* ==================================================
-                  PLANT COSTING
-              ================================================== */}
-
-              <Route
-                path="/plant-costing"
-                element={
-                  <ProtectedRoute permission="settings">
-                    <PlantCosting />
-                  </ProtectedRoute>
-                }
-              />
-
-
-              {/* ==================================================
-                  PLANT COSTING BY SIZE
-              ================================================== */}
-
-              <Route
-                path="/plant-costing/:size"
-                element={
-                  <ProtectedRoute permission="settings">
-                    <PlantCosting />
-                  </ProtectedRoute>
-                }
-              />
-
-
-
-{/*==================================================================
-         WORK COMPLETION REPORT
-         =========================================================*/}
-
-         <Route
-  path="/work-completion-report"
-  element={
-    <ProtectedRoute>
-      <WorkCompletionReport currentUser={currentUser} />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="/work-completion-report/new"
-  element={
-    <ProtectedRoute>
-      <WorkCompletionReportForm />
-    </ProtectedRoute>
-  }
-/>
-
-              {/* ==================================================
-                  SETTINGS
-              ================================================== */}
-
-              <Route
-                path="/settings"
-                element={
-                  <ProtectedRoute permission="settings">
-                    <Settings />
-                  </ProtectedRoute>
-                }
-              />
-
-
-              {/* ==================================================
-                  REPORTS
-              ================================================== */}
-
-              <Route
-                path="/reports"
-                element={
-                  <ProtectedRoute permission="reports">
-                    <Reports />
-                  </ProtectedRoute>
-                }
-              />
-
-            </Routes>
+    {appRoutes}
 
           </div>
 

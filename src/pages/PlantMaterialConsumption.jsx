@@ -413,23 +413,23 @@ try {
   // =====================================================
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
-      <div className="mx-auto max-w-7xl">
+    <div className="min-h-screen w-full min-w-0 max-w-full bg-gray-50 p-2 sm:p-6">
+      <div className="mx-auto w-full min-w-0 max-w-7xl">
 
         
 {/* PAGE HEADER */}
-<div className="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 p-6 text-white shadow-lg sm:p-8">
+<div className="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 p-4 text-white shadow-lg sm:p-8">
   <div className="absolute -right-8 -top-12 h-40 w-40 rounded-full bg-pink-400/30 blur-2xl" />
   <div className="absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-cyan-300/30 blur-2xl" />
 
-  <div className="relative z-10 flex items-center justify-between gap-4">
-    <div className="flex items-center gap-4">
+  <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+    <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
       <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/20">
         <Package size={30} />
       </div>
 
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+      <div className="min-w-0">
+        <h1 className="break-words text-xl font-extrabold tracking-tight sm:text-3xl">
           Plant Material Consumption
         </h1>
 
@@ -486,7 +486,66 @@ try {
            
 {/* VIEW TABLE */}
 
-<div className="overflow-hidden rounded-xl bg-white shadow-sm">
+<div className="sm:hidden mb-4 w-full min-w-0 space-y-3">
+  {loading ? (
+    <div className="rounded-xl bg-white p-6 text-center text-gray-500 shadow-sm">
+      Loading...
+    </div>
+  ) : filteredEntries.length === 0 ? (
+    <div className="rounded-xl bg-white p-6 text-center text-gray-500 shadow-sm">
+      No material consumption entries found.
+    </div>
+  ) : (
+    filteredEntries.map((entry, index) => (
+      <div key={entry.id} className="w-full min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-gray-500">Customer Name</p>
+            <p className="break-words font-bold text-gray-900">{entry.customer_name}</p>
+          </div>
+          <span className="shrink-0 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+            #{index + 1}
+          </span>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-2 gap-3 border-t border-gray-100 pt-3">
+          <div>
+            <p className="text-xs text-gray-500">Plant Size</p>
+            <p className="font-semibold text-gray-800">{entry.plant_size || "-"}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">Location</p>
+            <p className="break-words font-medium text-gray-800">{entry.location || "-"}</p>
+          </div>
+        </div>
+
+        <div className="mt-3 flex justify-end gap-3 border-t border-gray-100 pt-3">
+          <button
+            type="button"
+            onClick={() => handleEdit(entry)}
+            title="Edit"
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            <Pencil size={16} />
+            Edit
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDelete(entry.id)}
+            title="Delete"
+            className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+          >
+            <Trash2 size={16} />
+            Delete
+          </button>
+        </div>
+      </div>
+    ))
+  )}
+</div>
+
+<div className="hidden sm:block overflow-hidden rounded-xl bg-white shadow-sm">
   <div className="overflow-x-auto">
     <table className="w-full min-w-[850px] border-separate border-spacing-0 text-sm">
       <thead className="bg-gray-100 text-black">
@@ -606,8 +665,8 @@ try {
           <>
             {/* ADD FORM HEADER */}
 
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-800">
+            <div className="mb-5 flex min-w-0 flex-wrap items-center justify-between gap-3">
+              <h2 className="min-w-0 break-words text-lg font-bold text-gray-800 sm:text-xl">
                 Add Material Consumption
               </h2>
 
@@ -617,7 +676,7 @@ try {
                   resetForm();
                   setShowForm(false);
                 }}
-                className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-700 hover:bg-gray-100"
+                className="flex shrink-0 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 font-semibold text-gray-700 hover:bg-gray-100 sm:px-4"
               >
                 <ArrowLeft size={18} />
                 Back
@@ -626,7 +685,7 @@ try {
 
             {/* CUSTOMER DETAILS */}
 
-            <div className="mb-5 grid grid-cols-1 gap-4 rounded-xl bg-white p-5 shadow-sm md:grid-cols-3">
+            <div className="mb-5 grid w-full min-w-0 grid-cols-1 gap-4 rounded-xl bg-white p-3 shadow-sm sm:p-5 md:grid-cols-3">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Customer Name
@@ -674,14 +733,89 @@ try {
 
             {/* PRODUCT CONSUMPTION TABLE */}
 
-            <div className="overflow-hidden rounded-xl bg-white shadow-sm">
+            <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl bg-white shadow-sm">
               <div className="border-b p-4">
                 <h3 className="font-bold text-gray-800">
                   Material Consumption Details
                 </h3>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="sm:hidden w-full min-w-0 space-y-3 p-3">
+  {products.length === 0 ? (
+    <div className="rounded-lg border border-gray-200 p-5 text-center text-gray-500">
+      No inventory products found.
+    </div>
+  ) : (
+    products.map((product, index) => {
+      const productKey = getProductKey(product);
+      const unitType = getProductUnit(product.product_name);
+
+      return (
+        <div
+          key={productKey}
+          className="w-full min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
+        >
+          <div className="mb-3 flex items-start gap-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">
+              {index + 1}
+            </span>
+            <div className="min-w-0">
+              <p className="break-words font-semibold text-gray-900">
+                {product.product_name}
+              </p>
+              <p className="mt-1 text-xs text-gray-500">
+                Category: {product.category || "-"}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid min-w-0 grid-cols-1 gap-3 border-t border-gray-100 pt-3 min-[380px]:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-gray-600">
+                Qty Used
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={quantities[productKey] || ""}
+                onChange={(e) =>
+                  handleQuantityChange(productKey, e.target.value)
+                }
+                placeholder="Enter quantity"
+                className="w-full rounded-lg border border-gray-300 p-2 text-center"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-gray-600">
+                Unit
+              </label>
+              {unitType === "wire" ? (
+                <select
+                  value={units[productKey] || "Mtr"}
+                  onChange={(e) =>
+                    handleUnitChange(productKey, e.target.value)
+                  }
+                  className="w-full rounded-lg border border-gray-300 bg-white p-2 text-center"
+                >
+                  <option value="Mtr">Mtr</option>
+                  <option value="Ft">Ft</option>
+                </select>
+              ) : (
+                <div className="rounded-lg border border-gray-200 bg-gray-50 p-2 text-center font-medium text-gray-700">
+                  {unitType}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    })
+  )}
+</div>
+
+<div className="hidden sm:block overflow-x-auto">
                 <table className="w-full min-w-[750px] border-separate border-spacing-0 text-sm">
                   <thead className="bg-gray-100 text-black">
   <tr>

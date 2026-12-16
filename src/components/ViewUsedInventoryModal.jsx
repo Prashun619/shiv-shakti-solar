@@ -1088,7 +1088,7 @@ console.log(
 
   return (
   <div
-    className={`fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-5 ${
+    className={`fixed inset-0 overflow-x-hidden bg-black/60 flex items-center justify-center z-50 p-2 sm:p-5 ${
       pdfMode
         ? "pointer-events-none"
         : ""
@@ -1097,7 +1097,7 @@ console.log(
 
      <div
   id="used-inventory-print-area"
-  className={`bg-white rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.25)] border border-slate-200 w-full max-w-7xl max-h-[92vh] overflow-auto ${
+  className={`min-w-0 max-w-full bg-white rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.25)] border border-slate-200 w-full max-w-7xl max-h-[92vh] overflow-x-hidden overflow-y-auto ${
     pdfMode ? "fixed -left-[10000px] top-0" : ""
   }`}
 >
@@ -1131,15 +1131,15 @@ console.log(
 
         </div>
 
-        <div className="p-6">
+        <div className="min-w-0 p-3 sm:p-6">
 
           {/* ===================================================
               CUSTOMER DETAILS
           ==================================================== */}
 
-          <div className="border rounded-xl shadow-sm bg-gray-50 p-5 mb-6">
+          <div className="min-w-0 border rounded-xl shadow-sm bg-gray-50 p-3 sm:p-5 mb-6">
 
-            <div className="grid grid-cols-3 gap-4 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 text-sm">
 
               {/* Customer Name */}
 
@@ -1320,7 +1320,7 @@ console.log(
 
           <div className="overflow-x-auto rounded-lg border border-black shadow-sm">
 
-  <table className="w-full min-w-[900px] border-collapse text-sm">
+  <table className="w-full min-w-0 table-fixed border-collapse text-sm">
 
     <thead className="bg-gradient-to-r from-indigo-700 to-blue-700 text-white">
 
@@ -1657,7 +1657,40 @@ console.log(
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-black shadow-sm">
+      {!pdfMode && (
+        <div className="sm:hidden space-y-3">
+          <div className="rounded-xl border border-slate-300 p-3">
+            <div className="mb-2 text-xs font-bold uppercase text-slate-500">Panel</div>
+            <div className="text-sm font-semibold text-slate-800 break-words">
+              Company: {panelCompany || "-"}
+            </div>
+            <div className="mt-2 text-sm font-semibold text-slate-800">
+              Serial Number
+            </div>
+            <div className="mt-1 break-words">
+              {renderAssignedSerials(panelSlots, "panel")}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-300 p-3">
+            <div className="mb-2 text-xs font-bold uppercase text-slate-500">Inverter</div>
+            <div className="text-sm font-semibold text-slate-800 break-words">
+              Company: {inverterCompany || "-"}
+            </div>
+            <div className="mt-2 text-sm font-semibold text-slate-800 break-words">
+              Model: {inverterModel || "-"}
+            </div>
+            <div className="mt-2 text-sm font-semibold text-slate-800">
+              Serial Number
+            </div>
+            <div className="mt-1 break-words">
+              {renderAssignedSerials(inverterSlots, "inverter")}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className={`${pdfMode ? "" : "hidden sm:block"} overflow-x-auto rounded-lg border border-black shadow-sm`}>
         <table className="w-full min-w-[1000px] border-collapse text-sm">
           <thead className="bg-gradient-to-r from-indigo-700 to-blue-700 text-white">
             <tr>
@@ -1717,7 +1750,7 @@ console.log(
 
           <div className="flex justify-end mt-8">
 
-            <div className="border border-black rounded-xl overflow-hidden w-96 text-sm">
+            <div className="w-full max-w-96 min-w-0 border border-black rounded-xl overflow-hidden text-sm">
 
               {/* Product Cost */}
 

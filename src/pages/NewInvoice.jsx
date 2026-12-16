@@ -2275,7 +2275,8 @@ align-middle
           screen-only
           min-h-screen
           bg-gray-100
-          p-6
+          p-3
+          sm:p-6
           text-gray-900
         "
       >
@@ -2391,7 +2392,99 @@ align-middle
             </div>
 
 
-            <div className="overflow-x-auto">
+            {/* MOBILE INVOICE CARDS */}
+            <div className="sm:hidden space-y-3 p-3">
+              {loadingInvoices ? (
+                <div className="py-8 text-center text-gray-500">
+                  Loading invoices...
+                </div>
+              ) : newInvoices.length === 0 ? (
+                <div className="py-8 text-center text-gray-500">
+                  No invoices created yet.
+                </div>
+              ) : (
+                newInvoices.map((currentInvoice) => (
+                  <div
+                    key={currentInvoice.id}
+                    className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-gray-500">Invoice No.</p>
+                        <p className="break-words font-bold text-gray-900">
+                          {currentInvoice.invoice_number}
+                        </p>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <p className="text-xs font-medium text-gray-500">Amount</p>
+                        <p className="font-bold text-blue-700">
+                          ₹{Number(currentInvoice.total || 0).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 border-t border-gray-100 pt-3">
+                      <p className="text-xs font-medium text-gray-500">Customer</p>
+                      <p className="break-words text-sm font-semibold text-gray-800">
+                        {currentInvoice.customer_name || "-"}
+                      </p>
+
+                      <p className="mt-2 text-xs font-medium text-gray-500">Date</p>
+                      <p className="text-sm text-gray-700">
+                        {currentInvoice.invoice_date
+                          ? formatInvoiceDate(currentInvoice.invoice_date)
+                          : "-"}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-end gap-2 border-t border-gray-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => handleViewInvoice(currentInvoice.id)}
+                        title="View Invoice"
+                        aria-label="View Invoice"
+                        className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                      >
+                        <Eye size={19} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleEditInvoice(currentInvoice.id)}
+                        title="Edit Invoice"
+                        aria-label="Edit Invoice"
+                        className="rounded-lg p-2 text-green-600 hover:bg-green-50"
+                      >
+                        <Pencil size={19} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadPDF(currentInvoice.id)}
+                        title="Download PDF"
+                        aria-label="Download PDF"
+                        className="rounded-lg p-2 text-green-600 hover:bg-green-50"
+                      >
+                        <Download size={19} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteInvoice(currentInvoice.id)}
+                        title="Delete Invoice"
+                        aria-label="Delete Invoice"
+                        className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 size={19} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden sm:block overflow-x-auto">
 
               <table
                 className="
@@ -3563,7 +3656,99 @@ if (
               "
             >
 
-              <div className="overflow-x-auto">
+              {/* MOBILE ITEM CARDS */}
+              <div className="sm:hidden space-y-3 p-3">
+                {calculatedItems.length === 0 ? (
+                  <div className="rounded-xl border border-gray-200 p-6 text-center text-gray-500">
+                    No items added.
+                  </div>
+                ) : (
+                  calculatedItems.map((currentItem, index) => (
+                    <div
+                      key={index}
+                      className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-gray-500">
+                            Item {index + 1}
+                          </p>
+
+                          <p className="break-words font-semibold text-gray-900">
+                            {currentItem.name
+                              ?.replace(/\s*9ft\s*-\s*9ft\s*/gi, "")
+                              ?.replace(/140\s*x\s*50\s*x\s*2\s*mm/gi, "140 * 50 * 2mm")}
+                          </p>
+                        </div>
+
+                        {!viewMode && (
+                          <button
+                            type="button"
+                            onClick={() => deleteItem(index)}
+                            title="Delete Item"
+                            aria-label="Delete Item"
+                            className="shrink-0 rounded-lg p-2 text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 size={17} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-gray-100 pt-3">
+                        <div>
+                          <p className="text-xs text-gray-500">HSN/SAC</p>
+                          <p className="break-words text-sm font-medium">{currentItem.hsn}</p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-500">Qty</p>
+                          <p className="text-sm font-medium">{currentItem.qty}</p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-500">Unit Price/Unit</p>
+                          <p className="text-sm font-medium">
+                            ₹{Number(currentItem.price).toFixed(2)}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-500">Amount</p>
+                          <p className="text-sm font-medium">
+                            ₹{Number(currentItem.amount || 0).toFixed(2)}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-500">CGST</p>
+                          <p className="text-sm font-medium">
+                            {currentItem.cgstRate}% / ₹{currentItem.cgst.toFixed(2)}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-500">SGST</p>
+                          <p className="text-sm font-medium">
+                            {currentItem.sgstRate}% / ₹{currentItem.sgst.toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3">
+                        <span className="text-sm font-bold text-gray-700">
+                          Total
+                        </span>
+
+                        <span className="text-base font-bold text-blue-700">
+                          ₹{Number(currentItem.amount || 0).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="hidden sm:block overflow-x-auto">
 
                 
 <table

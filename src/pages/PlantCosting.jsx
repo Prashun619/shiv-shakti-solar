@@ -2170,22 +2170,16 @@ function formatPriceInput(value) {
 ================================================= */}
 
 {selectedSize && (
-  <div className="overflow-x-auto rounded-lg border-2 border-black">
+  <div className="w-full min-w-0 rounded-lg">
             <table
-              className="
-                w-full
-                border-collapse
-                text-xs
-                bg-white
-                text-black
-              "
+              className="block sm:table w-full border-collapse text-xs bg-white text-black"
               style={{
                 backgroundColor:
                   "#ffffff",
                 color: "#000000",
               }}
             >
-              <thead className="bg-slate-900 text-white">
+              <thead className="hidden sm:table-header-group bg-slate-900 text-white">
                 <tr>
                   <th className="border-2 border-black px-2 py-2 text-center">
                     #
@@ -2213,7 +2207,7 @@ function formatPriceInput(value) {
                 </tr>
               </thead>
 
-              <tbody>
+              <tbody className="block sm:table-row-group">
                 {items.map(
                   (row, index) => {
                     const qty =
@@ -2273,11 +2267,11 @@ function formatPriceInput(value) {
                     return (
                       <tr
                         key={`${row.item}-${index}`}
-                        className={
+                        className={`grid grid-cols-2 sm:table-row rounded-lg border-2 border-black sm:border-0 mb-3 sm:mb-0 overflow-hidden sm:overflow-visible ${
                           index % 2 === 0
                             ? "bg-white text-black"
                             : "bg-green-50 text-black"
-                        }
+                        }`}
                         style={{
                           color:
                             "#000000",
@@ -2287,7 +2281,7 @@ function formatPriceInput(value) {
                             #
                         ================================================= */}
 
-                        <td className="border-2 border-black px-2 py-2 text-center">
+                        <td data-label="#" className="block sm:table-cell border border-black sm:border-2 px-2 py-2 text-center before:content-[attr(data-label)] before:block before:font-semibold before:text-slate-600 sm:before:hidden">
                           {index + 1}
                         </td>
 
@@ -2295,7 +2289,7 @@ function formatPriceInput(value) {
                             ITEM
                         ================================================= */}
 
-                        <td className="border-2 border-black px-2 py-2">
+                        <td data-label="Item" className="col-span-2 block sm:table-cell border border-black sm:border-2 px-2 py-2 before:content-[attr(data-label)] before:block before:font-semibold before:text-slate-600 sm:before:hidden">
                           <div className="font-semibold text-slate-800 whitespace-pre-line">
                             {row.item}
                           </div>
@@ -2455,7 +2449,7 @@ function formatPriceInput(value) {
     QTY
 ================================================= */}
 
-<td className="border-2 border-black px-2 py-2 text-center">
+<td data-label="Qty" className="block sm:table-cell border border-black sm:border-2 px-2 py-2 text-center before:content-[attr(data-label)] before:block before:font-semibold before:text-slate-600 sm:before:hidden">
   {row.isAdditionalCharge ||
   ["earthing", "acdbbox", "dcdbbox"].includes(
     normalizeCompact(row.item)
@@ -2496,7 +2490,7 @@ function formatPriceInput(value) {
     PRICE
 ================================================= */}
 
-<td className="border-2 border-black px-2 py-2 text-center">
+<td data-label="Price" className="block sm:table-cell border border-black sm:border-2 px-2 py-2 text-center before:content-[attr(data-label)] before:block before:font-semibold before:text-slate-600 sm:before:hidden">
   {row.isAdditionalCharge && !row.editingCharge ? (
     <span className="font-semibold">
       ₹ {Number(row.price || 0).toFixed(2)}
@@ -2548,7 +2542,7 @@ function formatPriceInput(value) {
                             AMOUNT
                         ================================================= */}
 
-                        <td className="border-2 border-black px-2 py-2 text-center font-semibold text-green-700">
+                        <td data-label="Amount" className="block sm:table-cell border border-black sm:border-2 px-2 py-2 text-center font-semibold text-green-700 before:content-[attr(data-label)] before:block before:font-semibold before:text-slate-600 sm:before:hidden">
                           ₹{" "}
                           {formatAmount(
                             total
@@ -2559,7 +2553,7 @@ function formatPriceInput(value) {
                             ACTION
                         ================================================= */}
 
-                        <td className="border-2 border-black px-2 py-2 text-center">
+                        <td data-label="Action" className="block sm:table-cell border border-black sm:border-2 px-2 py-2 text-center before:content-[attr(data-label)] before:block before:font-semibold before:text-slate-600 sm:before:hidden">
                           {row.isAdditionalCharge && (
                             <div className="flex items-center justify-center gap-2">
 
@@ -2704,7 +2698,7 @@ function formatPriceInput(value) {
           ================================================= */}
 
           <div className="mt-4 flex justify-end">
-            <div className="w-96 border-2 border-black rounded-xl shadow-lg overflow-hidden">
+            <div className="w-full max-w-full sm:w-96 border-2 border-black rounded-xl shadow-lg overflow-hidden">
 
               <div className="bg-slate-900 text-white text-center py-3 font-bold">
                 Cost Summary

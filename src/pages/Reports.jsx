@@ -2613,7 +2613,7 @@ const reports = [
 ];
 
 return (
-  <div className="p-5 bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 min-h-screen">
+  <div className="p-3 sm:p-5 bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 min-h-screen">
 
     
 {/* ================= HEADER ================= */}
@@ -2669,7 +2669,7 @@ return (
 
     {/* ================= REPORT CARDS ================= */}
 
-    <div className="grid grid-cols-5 gap-4 mb-6">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
 
       {reports.map((report) => {
 
@@ -2745,11 +2745,11 @@ return (
 
     {/* ================= TOOLBAR ================= */}
 
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-xl px-5 py-4 mb-6">
+    <div className="bg-white rounded-3xl border border-slate-200 shadow-xl px-3 sm:px-5 py-4 mb-6 min-w-0">
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
 
-        <div className="relative w-80">
+        <div className="relative w-full min-w-0 sm:w-80">
 
           <Search
             className="absolute left-3 top-3 text-gray-400"
@@ -2766,7 +2766,7 @@ return (
 
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:gap-3">
 
           <button
             onClick={async () => {
@@ -2848,7 +2848,7 @@ if (selectedReport === "plantInfo") {
 
 }}
             disabled={!selectedReport}
-            className="flex items-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-white shadow hover:bg-green-700 disabled:opacity-40"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 px-3 py-2.5 text-white shadow hover:bg-green-700 disabled:opacity-40 sm:flex-none sm:px-5"
           >
 
             <Download size={18} />
@@ -2917,7 +2917,7 @@ if (selectedReport === "plantInfo") {
 
   }}
   disabled={!selectedReport}
-  className="flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-white shadow hover:bg-red-700 disabled:opacity-40"
+  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-3 py-2.5 text-white shadow hover:bg-red-700 disabled:opacity-40 sm:flex-none sm:px-5"
 >
   <FileText size={18} />
   PDF
@@ -2932,7 +2932,7 @@ if (selectedReport === "plantInfo") {
 
         {/* ================= REPORT VIEWER ================= */}
 
-    <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden min-h-[550px]">
+    <div className="min-w-0 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden min-h-[550px]">
 
       {!selectedReport ? (
 
@@ -2942,11 +2942,11 @@ if (selectedReport === "plantInfo") {
 
       ) : (
 
-        <div className="p-5">
+        <div className="min-w-0 p-3 sm:p-5">
 
           {/* REPORT HEADER */}
 
-          <div className="flex items-center justify-between mb-5 rounded-2xl bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 px-5 py-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5 rounded-2xl bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 px-3 py-3 sm:px-5">
 
             <div>
 
@@ -3062,7 +3062,24 @@ if (selectedReport === "plantInfo") {
 
     {/* ================= CUSTOMER SUMMARY ================= */}
 
-    <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-lg">
+    {/* MOBILE CUSTOMER SUMMARY */}
+    <div className="grid grid-cols-2 gap-2 sm:hidden">
+      {[
+        { label: "Total Customers", value: filteredCustomers.length },
+        { label: "Cash Customers", value: filteredCustomers.filter((customer) => String(customer.payment_type || "").toLowerCase() === "cash").length },
+        { label: "Finance Customers", value: filteredCustomers.filter((customer) => String(customer.payment_type || "").toLowerCase() === "finance").length },
+        { label: "Total Project Value", value: `₹ ${filteredCustomers.reduce((sum, customer) => sum + Number(customer.total_amount || customer.total_cost || 0), 0).toLocaleString("en-IN")}` },
+        { label: "Total Material Cost", value: `₹ ${filteredCustomers.reduce((sum, customer) => sum + Number(customer.material_cost || 0), 0).toLocaleString("en-IN")}` },
+        { label: "Total Received", value: `₹ ${filteredCustomers.reduce((sum, customer) => sum + Number(customer.received || 0), 0).toLocaleString("en-IN")}` },
+        { label: "Total Pending Amount", value: `₹ ${filteredCustomers.reduce((sum, customer) => sum + Number(customer.remaining ?? (Number(customer.total_amount || customer.total_cost || 0) - Number(customer.received || 0))), 0).toLocaleString("en-IN")}` },
+      ].map((item) => (
+        <div key={item.label} className="min-w-0 rounded-xl border border-violet-200 bg-white p-3 shadow-sm">
+          <p className="text-xs font-medium text-slate-600">{item.label}</p>
+          <p className="mt-1 break-words text-base font-bold text-slate-900">{item.value}</p>
+        </div>
+      ))}
+    </div>
+    <div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-300 shadow-lg">
 
       <table className="min-w-full border-collapse text-sm">
 
@@ -3206,7 +3223,87 @@ if (selectedReport === "plantInfo") {
 
     {/* ================= CUSTOMER DATA TABLE ================= */}
 
-    <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
+    {/* MOBILE CUSTOMER DETAIL CARDS */}
+    <div className="space-y-3 sm:hidden">
+      {filteredCustomers.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 text-center text-slate-500">
+          No Customers Found
+        </div>
+      ) : (
+        filteredCustomers.map((customer, index) => {
+          const totalCost = Number(customer.total_amount || customer.total_cost || 0);
+          const received = Number(customer.received || 0);
+          const remaining =
+            customer.remaining !== undefined && customer.remaining !== null
+              ? Number(customer.remaining)
+              : totalCost - received;
+          const plantSize = customer.plant_size ?? customer.project_size ?? "";
+
+          return (
+            <div key={customer.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div className="mb-3 flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-500">Customer Name</p>
+                  <p className="break-words font-bold text-slate-900">{customer.customer_name || "-"}</p>
+                  <p className="mt-1 text-xs text-slate-500">Project No: {customer.project_no || "-"}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
+                  #{index + 1}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+                <div>
+                  <p className="text-xs text-slate-500">Vendor Name</p>
+                  <p className="break-words font-medium">{customer.vendor_name || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Payment Type</p>
+                  <p className="break-words font-medium">{customer.payment_type || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Plant Size</p>
+                  <p className="font-medium">
+                    {plantSize
+                      ? String(plantSize).toLowerCase().includes("kw")
+                        ? plantSize
+                        : `${plantSize} KW`
+                      : "-"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Status</p>
+                  <span className={`inline-block rounded-full px-2 py-1 text-xs font-semibold ${
+                    customer.status === "Completed"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-orange-100 text-orange-700"
+                  }`}>
+                    {customer.status || "-"}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Total Cost</p>
+                  <p className="font-semibold">₹ {totalCost.toLocaleString("en-IN")}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Material Cost</p>
+                  <p className="font-semibold text-orange-700">₹ {Number(customer.material_cost || 0).toLocaleString("en-IN")}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Received</p>
+                  <p className="font-semibold text-green-700">₹ {received.toLocaleString("en-IN")}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Remaining</p>
+                  <p className="font-semibold text-red-700">₹ {remaining.toLocaleString("en-IN")}</p>
+                </div>
+              </div>
+            </div>
+          );
+        })
+      )}
+    </div>
+    <div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
 
       <table className="min-w-full border-collapse text-sm">
 
@@ -3433,8 +3530,62 @@ if (selectedReport === "plantInfo") {
           {/* ================= PROJECT REPORT ================= */}
 
 {selectedReport === "projects" && (
+<>
 
-  <div className="overflow-x-auto rounded-2xl border border-slate-300">
+  {/* MOBILE PROJECT REPORT CARDS */}
+  <div className="space-y-3 sm:hidden">
+    {filteredProjects.length === 0 ? (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 text-center text-slate-500">
+        No Projects Found
+      </div>
+    ) : (
+      filteredProjects.map((project, index) => (
+        <div key={project.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="mb-3 flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">Project No</p>
+              <p className="break-words font-bold text-slate-900">{project.project_no || "-"}</p>
+              <p className="mt-1 text-xs text-slate-500">Customer</p>
+              <p className="break-words font-medium text-slate-800">{project.customers?.customer_name || "-"}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
+              #{index + 1}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+            <div>
+              <p className="text-xs text-slate-500">Plant Size</p>
+              <p className="font-medium">{project.project_size || "-"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Status</p>
+              <span className={`inline-block rounded-full px-2 py-1 text-xs font-semibold ${
+                project.status === "Completed"
+                  ? "bg-green-100 text-green-700"
+                  : "bg-orange-100 text-orange-700"
+              }`}>
+                {project.status || "-"}
+              </span>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Total Amount</p>
+              <p className="font-semibold">₹ {Number(project.total_amount || 0).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Received</p>
+              <p className="font-semibold text-green-700">₹ {Number(project.received || 0).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Remaining</p>
+              <p className="font-semibold text-red-700">₹ {Number(project.remaining || 0).toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+  <div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-300">
 
     <table className="min-w-full border-collapse border border-black text-sm">
 
@@ -3536,12 +3687,81 @@ if (selectedReport === "plantInfo") {
 
   </div>
 
+</>
 )}
 
 {/* ================= PLANT INFO REPORT ================= */}
 
 {selectedReport === "plantInfo" && (
-  <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-lg bg-white">
+<>
+    {/* MOBILE PLANT INFO CARDS */}
+  <div className="space-y-3 sm:hidden">
+    {filteredPlantInfo.length === 0 ? (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 text-center text-slate-500">
+        No Plant Information Found
+      </div>
+    ) : (
+      filteredPlantInfo.map((row, index) => (
+        <div key={`${row.project_no}-${index}`} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="mb-3 flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">Project No.</p>
+              <p className="break-words font-bold text-slate-900">{row.project_no || "-"}</p>
+              <p className="mt-1 text-xs text-slate-500">Customer Name</p>
+              <p className="break-words font-medium text-slate-800">{row.customer_name || "-"}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
+              #{index + 1}
+            </span>
+          </div>
+
+          <div className="space-y-3 text-sm">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <p className="text-xs text-slate-500">Plant Size</p>
+                <p className="font-medium">
+                  {row.plant_size && row.plant_size !== "-"
+                    ? `${String(row.plant_size).replace(/\s*KW$/i, "").trim()} KW`
+                    : "-"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Panel Company</p>
+                <p className="break-words font-medium">{row.panel_company || "-"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Panel Specification</p>
+                <p className="break-words font-medium">{row.panel_specification || "-"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Inverter Company</p>
+                <p className="break-words font-medium">{row.inverter_company || "-"}</p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-xs text-slate-500">Inverter Model</p>
+                <p className="break-words font-medium">{row.inverter_model || "-"}</p>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3">
+              <p className="mb-1 text-xs font-semibold text-slate-500">Panel Serial Numbers</p>
+              <p className="whitespace-pre-line break-all rounded-lg bg-slate-50 p-2 text-sm">
+                {(row.panel_serial_numbers || []).join("\n") || "-"}
+              </p>
+            </div>
+
+            <div>
+              <p className="mb-1 text-xs font-semibold text-slate-500">Inverter Serial Numbers</p>
+              <p className="whitespace-pre-line break-all rounded-lg bg-slate-50 p-2 text-sm">
+                {(row.inverter_serial_numbers || []).join("\n") || "-"}
+              </p>
+            </div>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+<div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-300 shadow-lg bg-white">
 
     <table className="min-w-full border-collapse border border-black text-sm">
 
@@ -3596,13 +3816,66 @@ if (selectedReport === "plantInfo") {
 
     </table>
   </div>
+</>
 )}
 
 {/* ================= INVENTORY REPORT ================= */}
 
 {selectedReport === "inventory" && (
+<>
 
-  <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
+    {/* MOBILE INVENTORY CARDS */}
+  <div className="space-y-3 sm:hidden">
+    {filteredInventory.length === 0 ? (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 text-center text-slate-500">
+        No Inventory Found
+      </div>
+    ) : (
+      filteredInventory.map((item, index) => (
+        <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="mb-3 flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">Product</p>
+              <p className="break-words font-bold text-slate-900">{item.product_name || "-"}</p>
+              <p className="mt-1 text-xs text-slate-500">Category</p>
+              <p className="break-words font-medium text-slate-700">{item.category || "-"}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-purple-50 px-2 py-1 text-xs font-semibold text-purple-700">
+              #{index + 1}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p className="text-xs text-slate-500">Quantity</p>
+              <p className="font-semibold">{item.quantity ?? "-"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Unit</p>
+              <p className="font-medium">{item.unit || "-"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Price</p>
+              <p className="font-medium">₹ {Number(item.price || 0).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">GST %</p>
+              <p className="font-medium">{Number(item.cgst || 0) + Number(item.sgst || 0)}%</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Unit Price</p>
+              <p className="font-medium">₹ {Number(item.unit_cost || 0).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Total</p>
+              <p className="font-bold text-slate-900">₹ {Number(item.total_amount || 0).toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+<div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
 
     <table className="min-w-full border-collapse border border-black text-sm">
 
@@ -3696,13 +3969,80 @@ if (selectedReport === "plantInfo") {
 
   </div>
 
+</>
 )}
 
 {/* ================= PAYMENTS REPORT ================= */}
 
 {selectedReport === "payments" && (
+<>
 
-  <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
+    {/* MOBILE PAYMENTS CARDS */}
+  <div className="space-y-3 sm:hidden">
+    {filteredPayments.length === 0 ? (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 text-center text-slate-500">
+        No Payments Found
+      </div>
+    ) : (
+      filteredPayments.map((payment, index) => (
+        <div key={payment.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="mb-3 flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">Customer</p>
+              <p className="break-words font-bold text-slate-900">
+                {payment.projects?.customers?.customer_name || "-"}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">Project No</p>
+              <p className="break-words font-medium text-slate-700">
+                {payment.projects?.project_no || "-"}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700">
+              #{index + 1}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p className="text-xs text-slate-500">Date</p>
+              <p className="font-medium">
+                {payment.payment_date
+                  ? new Date(payment.payment_date).toLocaleDateString(
+                      "en-GB",
+                      {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      }
+                    )
+                  : "-"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Payment Type</p>
+              <p className="break-words font-medium">{payment.payment_type || "-"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Payment Mode</p>
+              <p className="break-words font-medium">{payment.payment_mode || "-"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Reference No</p>
+              <p className="break-words font-medium">{payment.reference_no || "-"}</p>
+            </div>
+          </div>
+
+          <div className="mt-3 border-t border-slate-100 pt-3">
+            <p className="text-xs text-slate-500">Amount</p>
+            <p className="text-lg font-bold text-green-700">
+              ₹ {Number(payment.amount || 0).toLocaleString()}
+            </p>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+<div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
 
     <table className="min-w-full border-collapse text-sm">
 
@@ -3825,6 +4165,7 @@ if (selectedReport === "plantInfo") {
 
   </div>
 
+</>
 )}
 
 
@@ -3834,8 +4175,84 @@ if (selectedReport === "plantInfo") {
 {/* ================= FINANCE LEDGER REPORT ================= */}
 
 {selectedReport === "finance" && (
+<>
 
-  <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
+    {/* MOBILE FINANCE LEDGER CARDS */}
+  <div className="space-y-3 sm:hidden">
+    {financeLedgerReport.length === 0 ? (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 text-center text-slate-500">
+        No Finance Ledger Entries Found
+      </div>
+    ) : (
+      financeLedgerReport.map((item, index) => (
+        <div key={item.id || index} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="mb-3 flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">Company</p>
+              <p className="break-words font-bold text-slate-900">{item.company || "-"}</p>
+              <p className="mt-1 text-xs text-slate-500">Type</p>
+              <p className="font-semibold text-slate-700">{item.type || "-"}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
+              #{index + 1}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p className="text-xs text-slate-500">Date</p>
+              <p className="font-medium">
+                {item.date
+                  ? new Date(item.date).toLocaleDateString(
+                      "en-GB",
+                      {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      }
+                    ).replaceAll(" ", "-")
+                  : "-"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Paid By</p>
+              <p className="break-words font-medium">{item.paid_by || "-"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Mode</p>
+              <p className="break-words font-medium">{item.payment_mode || "-"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Payment Type</p>
+              <p className="break-words font-medium">{item.payment_type || "-"}</p>
+            </div>
+            <div className="col-span-2">
+              <p className="text-xs text-slate-500">Remarks</p>
+              <p className="break-words font-medium">{item.remarks || "-"}</p>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+            <div>
+              <p className="text-xs text-slate-500">Amount</p>
+              <p className={`break-words font-bold ${
+                item.type === "Income" ? "text-green-700" : "text-red-700"
+              }`}>
+                ₹ {Number(item.amount || 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Running Balance</p>
+              <p className="break-words font-semibold text-slate-800">
+                ₹ {Number(item.runningBalance || 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+<div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
 
     <table className="min-w-full border-collapse text-sm">
 
@@ -4017,13 +4434,96 @@ if (selectedReport === "plantInfo") {
 
   </div>
 
+</>
 )}
 
 {/* ================= INVESTMENT LIVE REPORT ================= */}
 
 {selectedReport === "investment" && (
+<>
 
-  <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
+    {/* MOBILE INVESTMENT LIVE CARDS */}
+  <div className="space-y-3 sm:hidden">
+    {filteredInvestments.length === 0 ? (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 text-center text-slate-500">
+        No Investment Records Found
+      </div>
+    ) : (
+      filteredInvestments.map((investment, index) => {
+        const investorName =
+          investment.partners?.partner_name || "-";
+
+        const partyName =
+          investment.investment_type === "Dealer Payment"
+            ? investment.dealer_name || "-"
+            : investment.investment_type === "Vendor Payment"
+            ? investment.vendor_name || "-"
+            : "-";
+
+        const description = investment.purpose || "-";
+
+        return (
+          <div key={investment.id || index} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="mb-3 flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+              <div className="min-w-0">
+                <p className="text-xs text-slate-500">Investor</p>
+                <p className="break-words font-bold text-slate-900">{investorName}</p>
+                <p className="mt-1 text-xs text-slate-500">Investment Type</p>
+                <p className="break-words font-semibold text-slate-700">
+                  {investment.investment_type || "-"}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">
+                #{index + 1}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <p className="text-xs text-slate-500">Date</p>
+                <p className="font-medium">
+                  {investment.investment_date
+                    ? new Date(
+                        `${investment.investment_date}T00:00:00`
+                      ).toLocaleDateString(
+                        "en-IN",
+                        {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        }
+                      )
+                    : "-"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Party / Name</p>
+                <p className="break-words font-medium">{partyName}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Payment Mode</p>
+                <p className="break-words font-medium">
+                  {investment.payment_mode || "-"}
+                </p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-xs text-slate-500">Description</p>
+                <p className="break-words font-medium">{description}</p>
+              </div>
+            </div>
+
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <p className="text-xs text-slate-500">Amount</p>
+              <p className="text-lg font-bold text-green-700">
+                ₹ {Number(investment.amount || 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+          </div>
+        );
+      })
+    )}
+  </div>
+<div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
 
     <table className="min-w-full border-collapse text-sm">
 
@@ -4208,6 +4708,7 @@ if (selectedReport === "plantInfo") {
 
   </div>
 
+</>
 )}
 
 {/* ================= PROFIT REPORT ================= */}
@@ -4215,8 +4716,69 @@ if (selectedReport === "plantInfo") {
 {selectedReport === "profit" && (
 
   <div className="overflow-x-auto rounded-2xl border border-slate-300 shadow-xl bg-white">
+    {/* MOBILE PROFIT REPORT CARDS */}
+    <div className="space-y-3 p-3 sm:hidden">
+      {filteredProfit.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 p-5 text-center text-slate-500">
+          No Profit Data Found
+        </div>
+      ) : (
+        filteredProfit.map((item, index) => (
+          <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <div className="min-w-0">
+                <p className="text-xs text-slate-500">Project No</p>
+                <p className="break-words font-bold text-slate-900">
+                  {item.project_no}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">Customer</p>
+                <p className="break-words font-semibold text-slate-700">
+                  {item.customer_name}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-green-50 px-2 py-1 text-xs font-semibold text-green-700">
+                #{index + 1}
+              </span>
+            </div>
 
-    <table className="min-w-full border-collapse text-sm">
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <p className="text-xs text-slate-500">Plant Size</p>
+                <p className="font-medium">{item.project_size}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Plant Total Value</p>
+                <p className="break-words font-medium">
+                  ₹ {Number(item.selling_amount || 0).toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Plant Cost</p>
+                <p className="break-words font-medium">
+                  ₹ {Number(item.total_cost || 0).toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Profit %</p>
+                <p className="font-medium">
+                  {Number(item.profit_percent || 0).toFixed(2)}%
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <p className="text-xs text-slate-500">Profit</p>
+              <p className="break-words text-lg font-bold text-green-700">
+                ₹ {Number(item.profit_amount || 0).toLocaleString()}
+              </p>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+
+
+    <table className="hidden sm:table min-w-full border-collapse text-sm">
 
       <thead className="bg-gradient-to-r from-green-700 to-emerald-600 text-white">
   <tr>

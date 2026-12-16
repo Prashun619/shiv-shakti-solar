@@ -1914,7 +1914,105 @@ return (
         TABLE
     ====================================================== */}
 
-    <div className="overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+    {/* MOBILE CUSTOMER CARDS */}
+<div className="sm:hidden w-full min-w-0 space-y-3 mb-4">
+
+  {filteredItems.map((item) => {
+    const plantValue = getPlantTotalValue(item);
+    const plantCost = getPlantCost(item);
+    const profit = getProfit(item);
+
+    const isCompleted =
+      String(item.plant_installation || "").trim().toLowerCase() === "completed";
+
+    const profitPercent = plantValue > 0 ? (profit / plantValue) * 100 : 0;
+
+    return (
+      <div key={item.group_id || item.id} className="w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+
+        <div className="flex min-w-0 items-start justify-between gap-2">
+          <div className="min-w-0">
+            <button type="button" onClick={() => setViewItem(item)} className="break-all text-left text-base font-bold text-indigo-700 hover:underline">
+              {item.project_no || "-"}
+            </button>
+            <p className={`mt-1 break-words text-sm font-semibold ${isCompleted ? "text-green-600" : "text-red-600"}`}>
+              {item.customers?.customer_name || "-"}
+            </p>
+          </div>
+
+          <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${isCompleted ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+            {isCompleted ? "Completed" : "Pending"}
+          </span>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+          <div>
+            <p className="text-xs text-slate-500">Plant Size</p>
+            <p className="font-semibold text-slate-800">{item.plant_size ? `${item.plant_size} KW` : "-"}</p>
+          </div>
+
+          <div>
+            <p className="text-xs text-slate-500">Plant Value</p>
+            <p className="break-words font-semibold text-blue-700">₹ {formatCurrency(plantValue)}</p>
+          </div>
+
+          <div>
+            <p className="text-xs text-slate-500">Plant Cost</p>
+            <p className="break-words font-semibold text-orange-700">₹ {formatCurrency(plantCost)}</p>
+          </div>
+
+          <div>
+            <p className="text-xs text-slate-500">Profit</p>
+            <p className={`break-words font-bold ${!isCompleted ? "text-gray-500" : profit > 0 ? "text-green-700" : profit < 0 ? "text-red-700" : "text-gray-500"}`}>
+              {isCompleted ? `₹ ${formatCurrency(profit)}` : "-"}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-slate-500">Profit %</p>
+            <p className={`font-bold ${!isCompleted ? "text-gray-500" : profitPercent > 0 ? "text-green-700" : profitPercent < 0 ? "text-red-700" : "text-gray-500"}`}>
+              {isCompleted ? `${profitPercent.toFixed(2)}%` : "-"}
+            </p>
+          </div>
+        </div>
+
+        <div className="relative mt-3 flex items-center gap-2 border-t border-slate-100 pt-3" onClick={(e) => e.stopPropagation()}>
+
+          <button type="button" onClick={() => handleEdit(item)} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-sky-600 text-white">
+            <Pencil size={17} /> Edit
+          </button>
+
+          <button type="button" onClick={() => handleDelete(item)} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-rose-600 text-white">
+            <Trash2 size={17} /> Delete
+          </button>
+
+          <button type="button" onClick={() => setDownloadMenu(downloadMenu === item.group_id ? null : item.group_id)} className="flex h-10 w-12 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+            <Download size={17} />
+          </button>
+
+          {downloadMenu === item.group_id && (
+            <div className="absolute right-0 top-12 z-50 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-xl" onClick={(e) => e.stopPropagation()}>
+              <button type="button" onClick={() => handlePDFDownload(item)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-red-50">
+                <FileText size={17} /> Download PDF
+              </button>
+              <button type="button" onClick={() => downloadUsedInventoryCSV(item)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-green-50">
+                <FileSpreadsheet size={17} /> Download CSV
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  })}
+
+  {filteredItems.length === 0 && (
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-gray-500">
+      No material consumption records found.
+    </div>
+  )}
+</div>
+
+<div className="hidden sm:block overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
 
       <div className="overflow-x-auto">
 

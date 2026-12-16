@@ -786,9 +786,102 @@ loadCustomers();
 </div>
 
 
+      {/* Mobile Customer Cards */}
+      <div className="sm:hidden space-y-3 mb-4">
+        {loading ? (
+          <div className="rounded-xl bg-white p-8 text-center text-slate-500 shadow">
+            Loading...
+          </div>
+        ) : customers.length === 0 ? (
+          <div className="rounded-xl bg-white p-6 text-center shadow">
+            <p className="font-semibold text-slate-700">No Customers Found</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Try changing your search or add a new customer.
+            </p>
+          </div>
+        ) : (
+          customers.map((customer) => (
+            <div key={customer.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-slate-500">Project No.</p>
+                  <button
+                    type="button"
+                    onClick={() => handleViewCustomer(customer)}
+                    className="font-bold text-indigo-700 hover:underline break-all"
+                  >
+                    {customer.project_no || "-"}
+                  </button>
+                  <p className={`mt-1 font-semibold break-words ${
+                    Number(customer.project?.remaining || 0) === 0
+                      ? "text-green-600"
+                      : "text-red-600"
+                  }`}>
+                    {customer.customer_name}
+                  </p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${
+                  customer.payment_type === "Finance"
+                    ? "bg-purple-100 text-purple-700"
+                    : "bg-green-100 text-green-700"
+                }`}>
+                  {customer.payment_type || "-"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-3 gap-y-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-500">Vendor Name</p>
+                  <p className="font-medium break-words">{customer.vendor_name || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Plant Size</p>
+                  <p className="font-medium">{customer.project?.project_size || customer.plant_size || "-"} KW</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Total Cost</p>
+                  <p className="font-semibold">{formatAmount(customer.project?.total_amount)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Received</p>
+                  <p className="font-semibold text-green-600">{formatAmount(customer.project?.received)}</p>
+                </div>
+                <div className="col-span-2 rounded-lg bg-red-50 p-2">
+                  <p className="text-xs text-red-600">Remaining</p>
+                  <p className="font-bold text-red-700">{formatAmount(customer.project?.remaining)}</p>
+                </div>
+              </div>
+
+              <div className="flex gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  onClick={() => handleViewCustomer(customer)}
+                  className="flex-1 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700"
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleEditCustomer(customer)}
+                  className="flex-1 rounded-lg bg-sky-100 px-3 py-2 text-sm font-semibold text-sky-700"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(customer)}
+                  className="flex-1 rounded-lg bg-red-100 px-3 py-2 text-sm font-semibold text-red-700"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
       {/* Table */}
 
-     <div className="overflow-hidden rounded-2xl bg-white shadow-xl border border-slate-200 min-w-0">
+     <div className="hidden sm:block overflow-hidden rounded-2xl bg-white shadow-xl border border-slate-200 min-w-0">
   <div className="overflow-x-auto rounded-2xl">
 
        <table className="w-full min-w-[1050px] text-base border border-black border-collapse">

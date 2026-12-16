@@ -639,7 +639,125 @@ const [editingId, setEditingId] = useState(null);
 
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="sm:hidden p-3 space-y-3">
+
+  {loading ? (
+    <div className="text-center py-10 text-slate-500">
+      Loading investments...
+    </div>
+  ) : filteredInvestments.length === 0 ? (
+    <div className="text-center py-10 text-slate-500">
+      No investments found.
+    </div>
+  ) : (
+    filteredInvestments.map((investment) => (
+      <div
+        key={investment.id}
+        className="bg-white border border-indigo-100 rounded-xl shadow-sm p-4 space-y-3"
+      >
+
+        <div className="flex justify-between items-start gap-3">
+          <div>
+            <p className="text-xs font-semibold text-slate-500">
+              Investment Date
+            </p>
+
+            <button
+              type="button"
+              onClick={() => handleView(investment)}
+              className="font-bold text-indigo-700 text-sm hover:text-indigo-900"
+            >
+              {formatInvestmentDate(investment.investment_date)}
+            </button>
+          </div>
+
+          <span
+            className={`inline-flex justify-center px-2.5 py-1 rounded-full text-xs font-bold ${getInvestmentTypeStyle(
+              investment.investment_type
+            )}`}
+          >
+            {investment.investment_type || "-"}
+          </span>
+        </div>
+
+        <div className="border-t border-slate-100 pt-3">
+          <p className="text-xs font-semibold text-slate-500">
+            Investor
+          </p>
+          <p className="font-bold text-slate-800">
+            {investment.partners?.partner_name || "-"}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold text-slate-500">
+            Description
+          </p>
+          <p className="text-sm text-slate-700 break-words">
+            {investment.remarks || investment.purpose || "-"}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-xs font-semibold text-slate-500">
+              Amount
+            </p>
+
+            <div
+              className={`flex items-center gap-1 font-bold ${
+                investment.investment_type === "Payment to Investor"
+                  ? "text-red-700"
+                  : "text-green-700"
+              }`}
+            >
+              {investment.investment_type === "Payment to Investor" ? "-" : ""}
+              <IndianRupee size={15} />
+              <span>
+                {Number(investment.amount || 0).toLocaleString("en-IN")}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold text-slate-500">
+              Payment Mode
+            </p>
+            <p className="text-sm font-semibold text-slate-800">
+              {investment.payment_mode || "-"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+
+          <button
+            type="button"
+            onClick={() => handleEdit(investment)}
+            className="flex items-center gap-1 px-4 py-2 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 text-sm font-semibold"
+          >
+            <Edit size={16} />
+            Edit
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDelete(investment.id)}
+            className="flex items-center gap-1 px-4 py-2 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 text-sm font-semibold"
+          >
+            <Trash2 size={16} />
+            Delete
+          </button>
+
+        </div>
+
+      </div>
+    ))
+  )}
+
+</div>
+
+<div className="hidden sm:block overflow-x-auto">
 
           <table className="w-full border-collapse">
 
@@ -843,9 +961,9 @@ const [editingId, setEditingId] = useState(null);
 ===================================================== */}
 
 {viewInvestment && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+  <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-black/50 backdrop-blur-sm p-2 sm:p-4">
 
-    <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border-2 border-black overflow-hidden">
+    <div className="w-full max-w-2xl max-h-[calc(100dvh-1rem)] overflow-y-auto bg-white rounded-2xl shadow-2xl border-2 border-black">
 
       {/* HEADER */}
 
@@ -875,7 +993,7 @@ const [editingId, setEditingId] = useState(null);
 
       {/* DETAILS */}
 
-      <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
 
         <div className="border-2 border-black rounded-lg p-3">
           <p className="text-xs font-bold text-slate-500">
@@ -1003,9 +1121,9 @@ const [editingId, setEditingId] = useState(null);
       ===================================================== */}
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-black/50 backdrop-blur-sm p-2 sm:p-4">
 
-          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl">
+          <div className="w-full max-w-3xl max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl">
 
             {/* MODAL HEADER */}
 
@@ -1038,7 +1156,7 @@ const [editingId, setEditingId] = useState(null);
               onSubmit={
                 handleSubmit
               }
-              className="p-6 space-y-5"
+              className="p-4 sm:p-6 space-y-5"
             >
 
               {/* INVESTOR + DATE */}

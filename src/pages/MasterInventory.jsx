@@ -624,12 +624,101 @@ export default function MasterInventory() {
 
         ) : (
 
+          <>
+            {/* MOBILE MASTER INVENTORY CARDS */}
+            <div className="space-y-3 p-3 sm:hidden">
+              {filteredItems.length === 0 ? (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-gray-500">
+                  No stock found.
+                </div>
+              ) : (
+                filteredItems.map((item) => {
+                  const statusStyle = getStatusStyle(item.stock_status);
+
+                  return (
+                    <div
+                      key={
+                        item.product_name +
+                        item.category +
+                        item.company +
+                        item.specification
+                      }
+                      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                    >
+                      <div className="mb-3 min-w-0">
+                        <p className="break-words text-base font-bold text-slate-800">
+                          {getDisplayProductName(item)}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500">
+                          {item.category}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-lg bg-slate-50 p-3">
+                          <p className="text-xs text-slate-500">Total Quantity</p>
+                          <p className="mt-1 font-semibold text-slate-800">
+                            {item.total_quantity}{" "}
+                            {formatInventoryUnit(item.unit)}
+                          </p>
+                        </div>
+
+                        <div className="rounded-lg bg-slate-50 p-3">
+                          <p className="text-xs text-slate-500">Used Quantity</p>
+                          <p className="mt-1 font-semibold text-slate-800">
+                            {item.used_quantity}{" "}
+                            {formatInventoryUnit(item.unit)}
+                          </p>
+                        </div>
+
+                        <div className="rounded-lg bg-green-50 p-3">
+                          <p className="text-xs text-green-700">Remaining</p>
+                          <p className="mt-1 font-bold text-green-700">
+                            {item.remaining}{" "}
+                            {formatInventoryUnit(item.unit)}
+                          </p>
+                        </div>
+
+                        <div className="rounded-lg bg-slate-50 p-3">
+                          <p className="text-xs text-slate-500">Status</p>
+                          <div className="mt-2">
+                            <span className={`
+                              inline-flex
+                              items-center
+                              gap-2
+                              rounded-full
+                              border
+                              px-3
+                              py-1
+                              text-xs
+                              font-bold
+                              whitespace-nowrap
+                              ${statusStyle.wrapper}
+                            `}>
+                              <span className={`
+                                h-2
+                                w-2
+                                rounded-full
+                                shrink-0
+                                ${statusStyle.dot}
+                              `} />
+                              {item.stock_status}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           /*
            * Mobile:
            * The table keeps its natural readable width and
            * scrolls horizontally inside this container.
            */
           <div className="
+            hidden sm:block
             w-full
             overflow-x-auto
             overflow-y-hidden
@@ -920,6 +1009,7 @@ export default function MasterInventory() {
             </table>
 
           </div>
+          </>
 
         )}
 

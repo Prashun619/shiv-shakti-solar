@@ -7,18 +7,9 @@
     import {
   addInventory,
   updateInventoryBatch,
-  validateInventorySerials,
   getInventoryByBatch,
   getSerialsByInventoryIds,
 } from "../services/inventoryService";
-
-import { getPartners } from "../services/investmentService";
-
-import {
-  updateProductSerial,
-  softDeleteProductSerial,
-} from "../services/serialManagementService";
-import SerialNumberScanner from "./SerialNumberScanner";
 
     // =====================================================
     // NORMAL INVENTORY PRODUCTS
@@ -130,7 +121,7 @@ import SerialNumberScanner from "./SerialNumberScanner";
       "Earthing Kit": "Electrical",
     };
 
-    
+
 
     // =====================================================
     // CATEGORIES
@@ -164,13 +155,13 @@ import SerialNumberScanner from "./SerialNumberScanner";
       "Roll",
       "Box",
     ];
-    
+
     //====================================================
     // PANEL COMPANIES + SPECIFICATIONS
     //====================================================
-    
+
   const panelCompanies = [
-    
+
     "Adani",
     "Luminous",
     "Vikram",
@@ -189,7 +180,7 @@ import SerialNumberScanner from "./SerialNumberScanner";
   ];
 
   const inverterCompanies = [
-    
+
     "Luminous",
     "Polycab",
     "Waaree",
@@ -207,7 +198,7 @@ import SerialNumberScanner from "./SerialNumberScanner";
 
   // =====================================================
   // SUPPLIERS
-  // =====================================================  
+  // =====================================================
 
   const suppliers = [
   "Aditya Power",
@@ -217,11 +208,10 @@ import SerialNumberScanner from "./SerialNumberScanner";
   "Nowgong",
   "Pack & Dec Industries",
   "Shri Dhar Renewable",
-  "Shree Venkateshwara Energies",
   "Urmila Traders",
   "Vidhyut Bhavan",
 
-  
+
 ];
 
     // =====================================================
@@ -236,8 +226,7 @@ import SerialNumberScanner from "./SerialNumberScanner";
         category: "",
         company: "",
         specification: "",
-        inverter_model: "",
-        
+
 
         quantity: "",
         unit: "Nos",
@@ -260,9 +249,9 @@ is_default: false,
     }
 
 
-      
+
     // =====================================================
-  // DATABASE ROW ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ NORMAL PRODUCT
+  // DATABASE ROW ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ NORMAL PRODUCT
   // =====================================================
 
   function databaseRowToItem(row) {
@@ -289,9 +278,6 @@ is_default: false,
 
       specification:
         row.specification || "",
-
-      inverter_model:
-        row.inverter_model || "",
 
       quantity: purchasedQuantity,
 
@@ -363,7 +349,7 @@ serial_input: "",
         row.batch_id || null,
     };
   }
-    
+
 
     // =====================================================
     // COMPONENT
@@ -390,9 +376,8 @@ serial_input: "",
       const [supplier, setSupplier] =
         useState("");
 
-      const [paymentMode, setPaymentMode] = useState("Cash");
-      const [paidBy, setPaidBy] = useState("Shiv Shakti Solar");
-      const [investors, setInvestors] = useState([]);  
+      const [paymentMode, setPaymentMode] =
+  useState("Cash");
 
   const [
   transportationPaymentMode,
@@ -412,15 +397,8 @@ serial_input: "",
         setLoadingBatch,
       ] = useState(false);
 
-      const isEditMode = Boolean(product);
-
-      useEffect(() => {
-        let active = true;
-        getPartners()
-          .then((data) => { if (active) setInvestors(data || []); })
-          .catch((error) => console.error("INVENTORY INVESTOR LOAD ERROR:", error));
-        return () => { active = false; };
-      }, []);
+      const isEditMode =
+        Boolean(product);
 
       // ===================================================
       // RESET
@@ -436,7 +414,6 @@ serial_input: "",
         setSupplier("");
 
         setPaymentMode("Cash");
-        setPaidBy("Shiv Shakti Solar");
 
         setTransportationPaymentMode("Cash");
 
@@ -531,7 +508,7 @@ const serialsByInventoryId = new Map();
   const existing =
     serialsByInventoryId.get(serial.inventory_id) || [];
 
-  existing.push(serial);
+  existing.push(serial.serial_number);
 
   serialsByInventoryId.set(
     serial.inventory_id,
@@ -616,47 +593,10 @@ setProducts(productsWithSerials);
       }
 
       // ===================================================
-      async function handleEditSavedSerial(index, serial) {
-        const entered = window.prompt("Edit serial number", serial.serial_number);
-        if (entered === null) return;
-        const newValue = entered.trim();
-        if (!newValue) { alert("Serial number cannot be empty."); return; }
-        try {
-          await updateProductSerial(serial.id, newValue);
-          setProducts((prev) => prev.map((item, itemIndex) =>
-            itemIndex === index
-              ? { ...item, saved_serial_numbers: item.saved_serial_numbers.map((saved) =>
-                  saved.id === serial.id ? { ...saved, serial_number: newValue, serial_number_normalized: newValue.toUpperCase() } : saved
-                ) }
-              : item
-          ));
-          alert("Serial number updated successfully.");
-        } catch (error) {
-          console.error("UPDATE SERIAL ERROR:", error);
-          alert(error?.message || "Unable to update serial number.");
-        }
-      }
-
-      async function handleDeleteSavedSerial(index, serial) {
-        if (!window.confirm(`Delete serial number "${serial.serial_number}"?`)) return;
-        try {
-          await softDeleteProductSerial(serial.id);
-          setProducts((prev) => prev.map((item, itemIndex) =>
-            itemIndex === index
-              ? { ...item, saved_serial_numbers: item.saved_serial_numbers.filter((saved) => saved.id !== serial.id) }
-              : item
-          ));
-          alert("Serial number deleted successfully.");
-        } catch (error) {
-          console.error("DELETE SERIAL ERROR:", error);
-          alert(error?.message || "Unable to delete serial number.");
-        }
-      }
-
       // NORMAL PRODUCT CHANGE
       // ===================================================
 
-      
+
 // ===================================================
 // NORMAL PRODUCT CHANGE
 // ===================================================
@@ -686,11 +626,6 @@ function handleProductChange(
 
           product_name: value,
 
-          inverter_model:
-            value === "Inverter"
-              ? (item.inverter_model || "")
-              : "",
-
           category:
             productCategoryMap[value] || "",
 
@@ -709,21 +644,6 @@ function handleProductChange(
   // =================================================
   // UNIT
   // =================================================
-
-  if (field === "inverter_model") {
-    setProducts((prev) =>
-      prev.map((item, itemIndex) =>
-        itemIndex === index
-          ? {
-              ...item,
-              inverter_model: value,
-            }
-          : item
-      )
-    );
-
-    return;
-  }
 
   if (field === "unit") {
     setProducts((prev) =>
@@ -844,7 +764,7 @@ function handleProductChange(
         );
       }
 
-      
+
 
       // ===================================================
       // REMOVE ITEM
@@ -877,7 +797,7 @@ function handleProductChange(
         );
       }
 
-      
+
 
       // ===================================================
       // PRODUCT BASE
@@ -960,7 +880,7 @@ function handleProductChange(
     // Normal products
     return quantity * price;
   }
-      
+
   // ===================================================
   // ITEM BASE
   // ===================================================
@@ -1060,12 +980,12 @@ function handleProductChange(
       // =================================================
       // Quantity = number of pieces
       // Length = feet per piece
-      // Total Length = Quantity ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Length
+      // Total Length = Quantity ÃƒÆ’Ã¢â‚¬â€ Length
       //
-      // Material Cost = Total Weight ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Price/Kg
-      // Material Cost/Ft = Material Cost ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â· Total Length
-      // GST/Ft = Material Cost/Ft ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â GST%
-      // Transport/Ft = Transport ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â· Total Length
+      // Material Cost = Total Weight ÃƒÆ’Ã¢â‚¬â€ Price/Kg
+      // Material Cost/Ft = Material Cost ÃƒÆ’Ã‚Â· Total Length
+      // GST/Ft = Material Cost/Ft ÃƒÆ’Ã¢â‚¬â€ GST%
+      // Transport/Ft = Transport ÃƒÆ’Ã‚Â· Total Length
       // Unit Price/Ft = Material Cost/Ft + GST/Ft + Transport/Ft
       // =================================================
 
@@ -1219,7 +1139,7 @@ function handleProductChange(
       );
     }
 
-    
+
 
       // ===================================================
       // TOTAL BASE
@@ -1298,7 +1218,7 @@ function handleProductChange(
           const item =
             products[index];
 
-        
+
 
           // ===============================================
           // NORMAL PRODUCT
@@ -1365,17 +1285,6 @@ function handleProductChange(
 
               return false;
             }
-          }
-
-          if (
-            item.product_name === "Inverter" &&
-            !String(item.inverter_model || "").trim()
-          ) {
-            alert(
-              `Please enter Inverter Model for row ${index + 1}.`
-            );
-
-            return false;
           }
 
           if (["Panel", "Inverter"].includes(item.product_name)) {
@@ -1481,7 +1390,6 @@ function handleProductChange(
               {
                 date,
                 supplier,
-                paid_by: paidBy,
                 payment_mode: paymentMode,
                 transportation_payment_mode: transportationPaymentMode,
                 transportation:
@@ -1493,11 +1401,10 @@ function handleProductChange(
               }
             );
           } else {
-            
+
             await addInventory({
   date,
   supplier,
-  paid_by: paidBy,
   payment_mode: paymentMode,
   transportation_payment_mode:
   transportationPaymentMode,
@@ -1584,7 +1491,7 @@ function handleProductChange(
                   + Add Product
                 </button>
 
-              
+
 
               </div>
 
@@ -1673,22 +1580,6 @@ function handleProductChange(
   </select>
 </div>
 
-<div>
-  <label className="block mb-1 font-medium">Paid By</label>
-  <select
-    value={paidBy}
-    onChange={(e) => setPaidBy(e.target.value)}
-    className="border rounded-lg p-2 w-full"
-  >
-    <option value="Shiv Shakti Solar">Shiv Shakti Solar</option>
-    {investors.map((partner) => (
-      <option key={partner.id} value={partner.partner_name}>
-        {partner.partner_name}
-      </option>
-    ))}
-  </select>
-</div>
-
                 </div>
 
                 {/* =================================================
@@ -1710,7 +1601,7 @@ function handleProductChange(
                         item
                       );
 
-                    
+
 
                     return (
                       <div
@@ -1751,7 +1642,7 @@ function handleProductChange(
 
                         </div>
 
-                        
+
 
                                             {/* =================================================
                             NORMAL PRODUCT
@@ -1895,31 +1786,6 @@ function handleProductChange(
   </div>
 )}
 
-                           {/* INVERTER MODEL */}
-
-{item.product_name === "Inverter" && (
-  <div>
-    <label className="block mb-1 font-medium">
-      Inverter Model
-    </label>
-
-    <input
-      type="text"
-      value={item.inverter_model || ""}
-      onChange={(e) =>
-        handleProductChange(
-          index,
-          "inverter_model",
-          e.target.value
-        )
-      }
-      placeholder="Enter inverter model"
-      className="border rounded-lg p-2 w-full"
-      required
-    />
-  </div>
-)}
-
                            {/* SPECIFICATION */}
 
 {[
@@ -1964,7 +1830,7 @@ function handleProductChange(
   </div>
 )}
 
-                        
+
 
                             {/* QTY */}
 
@@ -2092,7 +1958,7 @@ function handleProductChange(
                               </div>
                             )}
 
-                            
+
 {/* PRICE */}
 
 <div>
@@ -2221,7 +2087,7 @@ function handleProductChange(
                             </div>
 
                           </div>
-                        
+
 
 {["Panel", "Inverter"].includes(item.product_name) && (
 <>
@@ -2254,23 +2120,20 @@ function handleProductChange(
       <div className="text-sm font-semibold text-gray-700 mb-2">
         Previously Saved Serial Numbers
       </div>
-      <div className="space-y-2">
-        {item.saved_serial_numbers.map((serial) => (
-          <div key={serial.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-gray-100 border px-3 py-2">
-            <span className="break-all font-mono text-xs">{serial.serial_number}</span>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => handleEditSavedSerial(index, serial)} className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
-                Edit
-              </button>
-              <button type="button" onClick={() => handleDeleteSavedSerial(index, serial)} className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
-                Delete
-              </button>
-            </div>
-          </div>
+
+      <div className="flex flex-wrap gap-2">
+        {item.saved_serial_numbers.map((serial, serialIndex) => (
+          <span
+            key={`${item.id}-saved-${serialIndex}`}
+            className="rounded-md bg-gray-100 border px-2 py-1 text-xs font-mono"
+          >
+            {serial}
+          </span>
         ))}
       </div>
+
       <p className="text-xs text-gray-500 mt-2">
-        Changes are saved immediately. Deleted serials are retained in history.
+        Existing serials remain registered and are not removed when editing this purchase.
       </p>
     </div>
   )}
@@ -2291,19 +2154,10 @@ function handleProductChange(
       placeholder={"Enter one serial number per line\nExample:\nABC123456\nABC123457"}
       className="w-full rounded-lg border border-gray-300 bg-white p-3 text-sm font-mono focus:ring-2 focus:ring-indigo-400 focus:outline-none"
     />
-    <SerialNumberScanner
-      onDetected={(serialText) =>
-        updateItem(
-          index,
-          "serial_input",
-          [item.serial_input, serialText].filter(Boolean).join("\n")
-        )
-      }
-    />
 
     <button
       type="button"
-      onClick={async () => {
+      onClick={() => {
         const entered = String(item.serial_input || "")
           .split(/[\n,;]+/)
           .map((value) => value.trim())
@@ -2313,7 +2167,7 @@ function handleProductChange(
           products.flatMap((product) => [
             ...(product.saved_serial_numbers || []),
             ...(product.serial_numbers || []),
-          ]).map((value) => String(typeof value === "string" ? value : value?.serial_number || "").trim().toUpperCase())
+          ]).map((value) => String(value).trim().toUpperCase())
         );
 
         const local = new Set();
@@ -2338,23 +2192,6 @@ function handleProductChange(
         }
 
         if (accepted.length > 0) {
-          try {
-            const productsToValidate = products.map((product, productIndex) => ({
-              ...product,
-              serial_numbers: [
-                ...(product.serial_numbers || []),
-                ...(productIndex === index ? accepted : []),
-              ],
-            }));
-
-            await validateInventorySerials(productsToValidate);
-          } catch (error) {
-            alert(
-              error?.message || "Unable to validate serial numbers. Please try again."
-            );
-            return;
-          }
-
           updateItem(
             index,
             "serial_numbers",
