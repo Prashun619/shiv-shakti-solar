@@ -3790,6 +3790,15 @@ if (Array.isArray(payload.products)) {
   // LIVE ADDITIONAL CHARGES
   // ==========================================================
 
+  const selectedCustomer = customers.find(
+    (customer) =>
+      String(customer.id) === String(form.customer_id)
+  );
+
+  const isShivShaktiSolarEnergyVendor =
+    String(selectedCustomer?.vendor_name || "")
+      .trim()
+      .toLowerCase() === "shiv shakti solar energy";
   const liveAdditionalCharges =
     Number(
       form.aggregate_charges ||
@@ -4751,6 +4760,7 @@ if (open && item) {
               </div>
 
               {/* LOAD EXTENTION */}
+              {!isShivShaktiSolarEnergyVendor && (
 
               <div>
                 <label className="block font-semibold mb-1">
@@ -4778,6 +4788,7 @@ if (open && item) {
                   className="border border-gray-300 rounded-lg p-2.5 w-full bg-white"
                 />
               </div>
+              )}
 
               {/* METER CONNECTION */}
 
@@ -4867,6 +4878,7 @@ if (open && item) {
               </div>
 
               {/* NET METERING */}
+              {!isShivShaktiSolarEnergyVendor && (
 
               <div>
                 <label className="block font-semibold mb-1">
@@ -4894,6 +4906,7 @@ if (open && item) {
                   className="border border-gray-300 rounded-lg p-2.5 w-full bg-white"
                 />
               </div>
+              )}
 
               {/* SAND */}
 
@@ -4925,6 +4938,7 @@ if (open && item) {
               </div>
 
               {/* VENDOR */}
+              {!isShivShaktiSolarEnergyVendor && (
 
               <div>
                 <label className="block font-semibold mb-1">
@@ -4952,6 +4966,7 @@ if (open && item) {
                   className="border border-gray-300 rounded-lg p-2.5 w-full bg-white"
                 />
               </div>
+              )}
 
             </div>
 

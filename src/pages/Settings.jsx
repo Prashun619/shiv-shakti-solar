@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import Administration from "../components/settings/Administration";
+import MessageCenter from "../components/settings/MessageCenter";
 
 import {
   validatePassword,
@@ -425,6 +426,8 @@ const passwordStrength =
 </div>
 
 
+<div className="flex flex-wrap gap-3 mb-6">
+
 <button
 onClick={()=>setActiveTab("account")}
 className={`px-5 py-3 rounded-xl font-semibold transition ${
@@ -433,12 +436,11 @@ activeTab==="account"
 : "bg-white border border-slate-300 hover:bg-slate-100"
 }`}
 >
-🔐 Account
+Account
 </button>
 
-{
-currentUser?.role === "Admin" && (
-
+{currentUser?.role === "Admin" && (
+<>
 <button
 onClick={()=>setActiveTab("admin")}
 className={`px-5 py-3 rounded-xl font-semibold transition ${
@@ -447,11 +449,21 @@ activeTab==="admin"
 : "bg-white border border-slate-300 hover:bg-slate-100"
 }`}
 >
-🛡️ Administration
+Administration
 </button>
 
-)
-}
+<button
+onClick={()=>setActiveTab("messages")}
+className={`px-5 py-3 rounded-xl font-semibold transition ${
+activeTab==="messages"
+? "bg-indigo-600 text-white"
+: "bg-white border border-slate-300 hover:bg-slate-100"
+}`}
+>
+Message Center
+</button>
+</>
+)}
 
 <button
 onClick={()=>setActiveTab("about")}
@@ -461,12 +473,10 @@ activeTab==="about"
 : "bg-white border border-slate-300 hover:bg-slate-100"
 }`}
 >
-ℹ️ About
+About
 </button>
 
 </div>
-
-
 
 {activeTab==="account" && (
 
@@ -644,6 +654,12 @@ currentUser?.role === "Admin" && (
 )
 }
 
+{
+activeTab==="messages" &&
+currentUser?.role === "Admin" && (
+<MessageCenter currentUser={currentUser} />
+)
+}
 {activeTab==="about" && (
 
 <div>
@@ -672,6 +688,8 @@ currentUser?.role === "Admin" && (
 
 
     
+
+      </div>
 
   );
 

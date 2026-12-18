@@ -44,7 +44,7 @@ export default function WorkCompletionReportPreview() {
       image: { type: "jpeg", quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      pagebreak: { mode: ["css", "legacy"] },
+      pagebreak: { mode: ["css", "legacy"], before: ".wcr-joint-inspection-page" },
     };
 
     html2pdf().set(options).from(printRef.current).save();
@@ -311,7 +311,10 @@ export default function WorkCompletionReportPreview() {
           <p className="mt-2 font-bold">Shiv Shakti Solar Energy</p>
         </div>
 
-        <div className="my-8 border-t-2 border-black pt-6">
+        <div
+          className="my-8 border-t-2 border-black pt-6 wcr-joint-inspection-page"
+          style={{ breakBefore: "page", pageBreakBefore: "always" }}
+        >
           <h2 className="mb-5 text-center text-xl font-bold underline">
             Joint Inspection Report
           </h2>

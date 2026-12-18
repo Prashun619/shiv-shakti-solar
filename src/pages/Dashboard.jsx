@@ -46,7 +46,7 @@ ChartJS.register(
   Filler
 );
 
-export default function Dashboard() {
+export default function Dashboard({ currentUser }) {
   const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 
   const [stats, setStats] = useState({
@@ -511,177 +511,124 @@ export default function Dashboard() {
       let totalNormalExpense = 0;
       let totalInvestment = 0;
 
-      billingList.forEach(
-        (item) => {
+      billingList.forEach((item) => {
+        const type = normalize(item?.type);
+        const sourceType = normalize(item?.source_type);
+        const paidBy = normalize(item?.paid_by);
+        const remarks = normalize(item?.remarks);
+        const company = normalize(item?.company);
+        const amount = Number(item?.amount || 0);
 
-          const type =
-            getTransactionType(item);
+        const financeInvestorNames = [
+          "prashun dixit",
+          "shubhendu dixit",
+          "vipin saxena",
+        ];
 
-          const sourceType =
-            normalize(
-              item?.source_type
-            );
+        const isFinanceInvestor = (value) =>
+          financeInvestorNames.includes(normalize(value));
 
-          const paidBy =
-            normalize(
-              item?.paid_by
-            );
-
-          const company =
-            normalize(
-              item?.company_name
-            );
-
-          const remarks =
-            normalize(
-              item?.remarks
-            );
-
-          const name =
-            normalize(
-              item?.customer_name ||
-              item?.investor_name ||
-              item?.name ||
-              item?.party_name
-            );
-
-          const amount =
-            amountOf(item);
-
-          /* =============================================
-             CUSTOMER PAYMENT
-          ============================================== */
-
-          if (
-            type ===
-              "customer payment" ||
-            type ===
-              "customer_payment" ||
-            sourceType ===
-              "customer payment" ||
-            sourceType ===
-              "customer_payment"
-          ) {
-
-            /*
-             * Already counted from payments.
-             */
-
-            return;
-          }
-
-          /* =============================================
-             INVESTMENT
-          ============================================== */
-
-          if (
-            type === "investment" ||
-            sourceType === "investment" ||
-            isInvestor(name)
-          ) {
-
-            totalInvestment +=
-              amount;
-
-            return;
-          }
-
-          /* =============================================
-             DEALER PAYMENT
-          ============================================== */
-
-          const isDealerPayment =
-            type ===
-              "dealer payment" ||
-            type ===
-              "dealer_payment" ||
-            type ===
-              "dealer" ||
-            remarks.includes(
-              "dealer payment"
-            );
-
-          if (
-            isDealerPayment
-          ) {
-
-            /*
-             * If an investor paid the
-             * dealer, FinanceLedger
-             * treats it as investment.
-             */
-
-            if (
-              isInvestor(
-                item?.paid_by
-              ) ||
-              isInvestor(
-                item?.investor_name
-              ) ||
-              isInvestor(name)
-            ) {
-
-              totalInvestment +=
-                amount;
-
-            } else {
-
-              totalDealerPayment +=
-                amount;
-
-            }
-
-            return;
-          }
-
-          /* =============================================
-             NORMAL EXPENSE
-          ============================================== */
-
-          const isExpense =
-            type === "expense" ||
-            type === "vendor payment" ||
-            type === "vendor_payment" ||
-            type ===
-              "installation charges" ||
-            type ===
-              "installation_charge" ||
-            type === "je charge" ||
-            type === "je_charge";
-
-          if (
-            isExpense
-          ) {
-
-            totalNormalExpense +=
-              amount;
-
-            return;
-          }
-
-          /*
-           * Some existing billing rows may
-           * have no transaction type.
-           *
-           * Keep them as expense because
-           * billing represents outgoing
-           * finance transactions in the
-           * current Dashboard structure.
-           */
-
-          if (
-            !type &&
-            amount > 0
-          ) {
-
-            totalNormalExpense +=
-              amount;
-
-          }
-
+        // Customer payments are counted separately.
+        if (
+          sourceType === "customer payment" ||
+          sourceType === "customer_payment"
+        ) {
+          return;
         }
-      );
 
+        // Dealer Payment: include all dealer payments,
+        // including payments made by investors.
+        const isDealerPayment =
+          type === "dealer payment" ||
+          sourceType === "dealer payment" ||
+          company === "dealer payment" ||
+          remarks.includes("dealer payment");
+
+        if (isDealerPayment) {
+          totalDealerPayment += amount;
+        }
+
+        // Expense: mirror Finance Ledger classification.
+        const isVendorPayment =
+          type === "vendor payment" ||
+          sourceType === "vendor payment" ||
+          remarks.includes("vendor payment");
+
+        if (!isDealerPayment && !isVendorPayment) {
+          const investorPaid = isFinanceInvestor(paidBy);
+
+          const isMiscellaneous =
+            type === "miscellaneous" ||
+            sourceType === "miscellaneous" ||
+            company === "miscellaneous" ||
+            remarks.includes("miscellaneous");
+
+          const isInvestorMiscellaneous =
+            investorPaid && isMiscellaneous;
+
+          const isExpenseInvestment =
+            sourceType === "investment" &&
+            (type === "expense" || type === "expense investment");
+
+          const isInvestorExpense =
+            investorPaid && type === "expense";
+
+          const isNormalExpense =
+            type === "expense" ||
+            type === "miscellaneous" ||
+            type === "installation charges" ||
+            type === "je charge" ||
+            type === "agreement charges";
+
+          if (
+            isInvestorMiscellaneous ||
+            isExpenseInvestment ||
+            isInvestorExpense ||
+            isNormalExpense
+          ) {
+            totalNormalExpense += amount;
+          }
+        }
+
+        // Investment: mirror Finance Ledger classification.
+        const isInvestmentDealerOrVendor =
+          isDealerPayment || isVendorPayment;
+
+        let isInvestment = false;
+
+        if (isInvestmentDealerOrVendor) {
+          isInvestment = isFinanceInvestor(paidBy);
+        } else if (sourceType === "investment") {
+          isInvestment = true;
+        } else {
+          const isMiscellaneous =
+            type === "miscellaneous" ||
+            sourceType === "miscellaneous" ||
+            company === "miscellaneous" ||
+            remarks.includes("miscellaneous");
+
+          if (isMiscellaneous && isFinanceInvestor(paidBy)) {
+            isInvestment = true;
+          }
+
+          if (
+            type === "expense" &&
+            financeInvestorNames.includes(paidBy)
+          ) {
+            isInvestment = true;
+          }
+        }
+
+        if (isInvestment) {
+          const isPaymentToInvestor =
+            remarks.startsWith("payment to investor") ||
+            company === "payment to investor";
+
+          totalInvestment += isPaymentToInvestor
+            ? -amount
+            : amount;
+        }
+      });
       /* =================================================
          PLANT COST
       ================================================== */
@@ -720,83 +667,67 @@ export default function Dashboard() {
          TOTAL PROJECT PROFIT
       ================================================== */
 
-      console.log("DASHBOARD PROFIT DIAGNOSTIC RUNNING", {
+            console.log("DASHBOARD PROFIT DIAGNOSTIC RUNNING", {
         projects: projectList.length,
         inventoryRows: usedInventoryList.length,
-        inventorySample: usedInventoryList.slice(0, 5)
+        paymentRows: paymentList.length,
       });
 
       console.table(
         projectList.map((project) => {
-          const inventory = usedInventoryList.find(
+          const completedPlantRows = usedInventoryList.filter(
             (item) =>
-              item.project_no === project.project_no
+              item.project_no === project.project_no &&
+              String(item.plant_installation || "")
+                .trim()
+                .toLowerCase() === "completed"
+          );
+
+          const hasPaymentHistory = paymentList.some(
+            (payment) => payment.project_id === project.id
+          );
+
+          const plantCost = completedPlantRows.reduce(
+            (sum, item) => sum + Number(item.total_plant_cost || 0),
+            0
           );
 
           return {
             project_no: project.project_no,
-            plant_installation: inventory?.plant_installation,
             project_value: project.total_amount,
-            plant_cost: inventory?.total_plant_cost,
+            completed_rows: completedPlantRows.length,
+            plant_cost: plantCost,
+            has_payment_history: hasPaymentHistory,
             included_in_profit:
-              String(inventory?.plant_installation || "")
-                .trim()
-                .toLowerCase() === "completed"
+              hasPaymentHistory && completedPlantRows.length > 0,
           };
         })
       );
 
-      const profit =
-        projectList.reduce(
-          (sum, project) => {
+      const profit = projectList.reduce((sum, project) => {
+        const completedPlantRows = usedInventoryList.filter(
+          (item) =>
+            item.project_no === project.project_no &&
+            String(item.plant_installation || "")
+              .trim()
+              .toLowerCase() === "completed"
+        );
 
-            const inventory =
-              usedInventoryList.find(
-                (item) =>
-                  item.project_no ===
-                  project.project_no
-              );
+        const hasPaymentHistory = paymentList.some(
+          (payment) => payment.project_id === project.id
+        );
 
-            if (
-              String(inventory?.plant_installation || "")
-                .trim()
-                .toLowerCase() !== "completed"
-            ) {
-              return sum;
-            }
+        if (!hasPaymentHistory || completedPlantRows.length === 0) {
+          return sum;
+        }
 
-            const projectCost =
-              Number(
-                inventory?.total_plant_cost ||
-                0
-              );
-
-            const projectValue =
-              Number(
-                project.total_amount ||
-                0
-              );
-
-            if (
-              projectCost > 0
-            ) {
-
-              return (
-                sum +
-                (
-                  projectValue -
-                  projectCost
-                )
-              );
-
-            }
-
-            return sum;
-
-          },
+        const plantCost = completedPlantRows.reduce(
+          (cost, item) => cost + Number(item.total_plant_cost || 0),
           0
         );
 
+        return sum + Number(project.total_amount || 0) - plantCost;
+      }, 0);
       /* =================================================
          UPDATE STATS
       ================================================== */
@@ -1142,7 +1073,7 @@ export default function Dashboard() {
           </p>
 
           <p className="text-sm font-bold text-white">
-            Admin
+            {currentUser?.full_name || "User"}{currentUser?.role === "Admin" ? " (Admin)" : ""}
           </p>
         </div>
 

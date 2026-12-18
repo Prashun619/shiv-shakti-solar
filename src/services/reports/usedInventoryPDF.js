@@ -176,6 +176,11 @@ const drawSectionHeader = (
   // ADDITIONAL CHARGES
   // =====================================================
 
+const isShivShaktiSolarEnergyVendor =
+    String(item?.customers?.vendor_name || "")
+      .trim()
+      .toLowerCase() === "shiv shakti solar energy";
+
   const additionalCharges = [
     { name: "Bhada Charges", amount: Number(item?.bhada_charges ?? 0) },
     { name: "Cement Charges", amount: Number(item?.cement_charges ?? 0) },
@@ -190,7 +195,16 @@ const drawSectionHeader = (
     { name: "Sand Charges", amount: Number(item?.sand_charges ?? 0) },
     { name: "Vendor Charges", amount: Number(item?.vendor_charges ?? 0) },
   ].filter(
-    (charge) => charge.amount > 0
+    (charge) =>
+      charge.amount > 0 &&
+      !(
+        isShivShaktiSolarEnergyVendor &&
+        [
+          "Load Extension Charges",
+          "Net Metering Charges",
+          "Vendor Charges",
+        ].includes(charge.name)
+      )
   );
 
 

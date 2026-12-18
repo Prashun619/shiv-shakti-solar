@@ -330,6 +330,64 @@ export default function App() {
 
 
   // ============================================================
+  const [hasUnreadAuditMessages, setHasUnreadAuditMessages] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.role !== "Admin" || !currentUser?.id) {
+      setHasUnreadAuditMessages(false);
+      return;
+    }
+
+    let active = true;
+
+    const refreshUnreadMessages = async () => {
+      try {
+        const [logsResult, readsResult] = await Promise.all([
+          supabase
+            .from("audit_logs")
+            .select("id, actor_role")
+            .order("created_at", { ascending: false })
+            .limit(500),
+
+          supabase
+            .from("audit_message_reads")
+            .select("audit_log_id")
+            .eq("admin_user_id", currentUser.id)
+        ]);
+
+        if (logsResult.error) throw logsResult.error;
+        if (readsResult.error) throw readsResult.error;
+
+        const eligibleLogs = (logsResult.data || []).filter((log) => {
+          const role = String(log.actor_role || "").toLowerCase();
+          return role !== "admin" && role !== "system";
+        });
+
+        const readIds = new Set(
+          (readsResult.data || []).map((item) => String(item.audit_log_id))
+        );
+
+        if (active) {
+          setHasUnreadAuditMessages(
+            eligibleLogs.some((log) => !readIds.has(String(log.id)))
+          );
+        }
+      } catch (error) {
+        console.error("Unread audit messages check failed:", error);
+      }
+    };
+
+    refreshUnreadMessages();
+
+    const intervalId = setInterval(refreshUnreadMessages, 30000);
+    window.addEventListener("focus", refreshUnreadMessages);
+
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+      window.removeEventListener("focus", refreshUnreadMessages);
+    };
+  }, [currentUser?.id, currentUser?.role]);
   // PERMISSIONS
   // ============================================================
 
@@ -428,7 +486,7 @@ export default function App() {
                 path="/"
                 element={
                   <ProtectedRoute>
-                    <Dashboard />
+                    <Dashboard currentUser={currentUser} />
                   </ProtectedRoute>
                 }
               />
@@ -727,6 +785,7 @@ export default function App() {
       <div
         className="
           h-screen
+          app-shell
           h-[100dvh]
           flex
           bg-gradient-to-br
@@ -1072,9 +1131,12 @@ border-[#CBD5E1]
 
                   <SidebarIcon type="settings" />
 
-                  <span>
-                    Settings
-                  </span>
+                  <span className="flex items-center gap-2">
+  Settings
+  {currentUser?.role === "Admin" && hasUnreadAuditMessages && (
+    <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+  )}
+</span>
 
                 </NavLink>
 
@@ -1139,6 +1201,7 @@ border-[#CBD5E1]
         <div
           className="
   flex-1
+  app-main-content
   min-w-0
   min-h-0
   p-3

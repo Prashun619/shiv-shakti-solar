@@ -1,4 +1,4 @@
-﻿import { supabase } from "./supabase";
+import { supabase } from "./supabase";
 
 // =====================================================
 // HELPERS
@@ -887,7 +887,8 @@ export async function getUsedInventory() {
         *,
         customers!customer_id(
           id,
-          customer_name
+          customer_name,
+          vendor_name
         )
       `);
 
@@ -965,10 +966,22 @@ export async function getUsedInventoryById(
     );
   }
 
-  return record;
-}
+  const {
+    data: customerData,
+    error: customerError,
+  } = await supabase
+    .from("customers")
+    .select("id, customer_name, vendor_name")
+    .eq("id", record.customer_id)
+    .maybeSingle();
 
-// =====================================================
+  if (customerError) throw customerError;
+
+  return {
+    ...record,
+    customers: customerData || null,
+  };
+}// =====================================================
 // GET ALL INVENTORY
 // =====================================================
 
@@ -2773,13 +2786,31 @@ function getSandCharges(
   );
 }
 
-// =====================================================
-// CALCULATE TOTAL PLANT COST
+
+async function isShivShaktiSolarEnergyCustomer(customerId) {
+  if (!customerId) return false;
+
+  const { data, error } = await supabase
+    .from("customers")
+    .select("vendor_name")
+    .eq("id", customerId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return (
+    String(data?.vendor_name || "")
+      .trim()
+      .toLowerCase() === "shiv shakti solar energy"
+  );
+}
+
 // =====================================================
 
 function calculateTotalPlantCost(
   form,
-  materialCost
+  materialCost,
+  excludeVendorCharges = false
 ) {
   return (
     num(materialCost) +
@@ -2810,9 +2841,7 @@ function calculateTotalPlantCost(
       form?.je_charges
     ) +
 
-    num(
-      form?.load_extension_charges
-    ) +
+    (excludeVendorCharges ? 0 : num(form?.load_extension_charges)) +
 
     num(
       form?.meter_connection_charges
@@ -2826,13 +2855,9 @@ function calculateTotalPlantCost(
       form?.name_change_charges
     ) +
 
-    num(
-      form?.net_metering_charges
-    ) +
+    (excludeVendorCharges ? 0 : num(form?.net_metering_charges)) +
 
-    num(
-      form?.vendor_charges
-    )
+    (excludeVendorCharges ? 0 : num(form?.vendor_charges))
   );
 }
 
@@ -2935,7 +2960,8 @@ function buildAdditionalCharges(
 function buildPayload(
   form,
   products,
-  materialCost
+  materialCost,
+  excludeVendorCharges = false
 ) {
 
   const agreement_charges = getAgreementCharges(form);
@@ -3052,7 +3078,8 @@ function buildPayload(
     total_plant_cost:
       calculateTotalPlantCost(
         fixedForm,
-        materialCost
+        materialCost,
+        excludeVendorCharges
       ),
 
     remarks:
@@ -3357,11 +3384,17 @@ export async function addUsedInventory(
       0
     );
 
+  const excludeVendorCharges =
+    await isShivShaktiSolarEnergyCustomer(
+      form.customer_id
+    );
+
   const payload =
     buildPayload(
       form,
       productsWithFIFO,
-      materialCost
+      materialCost,
+      excludeVendorCharges
     );
 
   console.log(
@@ -3479,11 +3512,17 @@ export async function updateUsedInventory(
       0
     );
 
+  const excludeVendorCharges =
+    await isShivShaktiSolarEnergyCustomer(
+      data.customer_id
+    );
+
   const payload =
     buildPayload(
       data,
       productsWithFIFO,
-      materialCost
+      materialCost,
+      excludeVendorCharges
     );
 
   const {

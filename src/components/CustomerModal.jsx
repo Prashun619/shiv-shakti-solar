@@ -788,6 +788,7 @@ export default function CustomerModal({
   <option value="">Select Vendor</option>
    <option value="Gupta Brothers">Gupta Brothers </option>
     <option value="Solar Array Infinity">Solar Array Infinity</option>
+    <option value="Shiv Shakti Solar Energy">Shiv Shakti Solar Energy</option>
 </select>
 
 

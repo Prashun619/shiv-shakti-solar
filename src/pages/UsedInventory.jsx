@@ -39,6 +39,7 @@ export default function UsedInventory() {
   const [items, setItems] = useState([]);
 
   const [totalProfit, setTotalProfit] = useState(0);
+  const [totalProjectValue, setTotalProjectValue] = useState(0);
 
   const [search, setSearch] = useState("");
 
@@ -77,6 +78,14 @@ export default function UsedInventory() {
         getProjects(),
       ]);
 
+      // Total value of all projects, including projects without material records
+      setTotalProjectValue(
+        (projects || []).reduce(
+          (sum, project) =>
+            sum + Number(project.total_amount || 0),
+          0
+        )
+      );
       
 // ============================================================
 // FIND PROJECTS WITH PAYMENT HISTORY
@@ -336,6 +345,7 @@ const sortedData =
   );
 
   setItems([]);
+  setTotalProjectValue(0);
 
   return [];
 
@@ -598,24 +608,8 @@ const formatCapacity = (value) => {
   })} KW`;
 };
 
-// Total plant value (count each project once)
-const projectValues = groupedItems.reduce((acc, item) => {
-  const projectNo = String(item.project_no || "")
-    .trim()
-    .toLowerCase();
-
-  if (projectNo && !Object.prototype.hasOwnProperty.call(acc, projectNo)) {
-    acc[projectNo] = Number(item.plant_total_value || 0);
-  }
-
-  return acc;
-}, {});
-
-const totalPlantValue = Object.values(projectValues).reduce(
-  (sum, value) => sum + value,
-  0
-);
-
+// Total project value (include every project)
+const totalPlantValue = totalProjectValue;
 // Total plant cost
 const totalPlantCost = groupedItems.reduce(
   (sum, item) =>
@@ -951,6 +945,11 @@ async function downloadUsedInventoryCSV(item) {
     };
   });
 
+const isShivShaktiSolarEnergyVendor =
+    String(item?.customers?.vendor_name || "")
+      .trim()
+      .toLowerCase() === "shiv shakti solar energy";
+
   const additionalCharges = [
     {
       name: "Bhada Charges",
@@ -1017,7 +1016,16 @@ async function downloadUsedInventoryCSV(item) {
       ),
     },
   ].filter(
-    (charge) => charge.amount > 0
+    (charge) =>
+      charge.amount > 0 &&
+      !(
+        isShivShaktiSolarEnergyVendor &&
+        [
+          "Load Extension Charges",
+          "Net Metering Charges",
+          "Vendor Charges",
+        ].includes(charge.name)
+      )
   );
 
   const productCost = allProducts.reduce(

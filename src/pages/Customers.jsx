@@ -26,6 +26,11 @@ import PaymentModal from "../components/PaymentModal";
 
 export default function Customers() {
   const [customers, setCustomers] = useState([]);
+  const [projectKpiTotals, setProjectKpiTotals] = useState({
+    totalAmount: 0,
+    received: 0,
+    remaining: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
@@ -68,23 +73,9 @@ const newCustomers = customers.filter((customer) => {
    CUSTOMER FINANCIAL KPI CALCULATIONS
 ===================================================== */
 
-const customerProjectValue = customers.reduce(
-  (sum, customer) =>
-    sum + Number(customer.project?.total_amount || 0),
-  0
-);
-
-const customerReceived = customers.reduce(
-  (sum, customer) =>
-    sum + Number(customer.project?.received || 0),
-  0
-);
-
-const customerPending = customers.reduce(
-  (sum, customer) =>
-    sum + Number(customer.project?.remaining || 0),
-  0
-);
+const customerProjectValue = projectKpiTotals.totalAmount;
+const customerReceived = projectKpiTotals.received;
+const customerPending = projectKpiTotals.remaining;
 
 
 
@@ -117,6 +108,20 @@ const customerPending = customers.reduce(
     }
 
     const projectList = projects || [];
+
+    setProjectKpiTotals(
+      projectList.reduce(
+        (totals, project) => ({
+          totalAmount:
+            totals.totalAmount + Number(project.total_amount || 0),
+          received:
+            totals.received + Number(project.received || 0),
+          remaining:
+            totals.remaining + Number(project.remaining || 0),
+        }),
+        { totalAmount: 0, received: 0, remaining: 0 }
+      )
+    );
 
     // FETCH PROJECTS HAVING PAYMENT HISTORY
 
@@ -158,7 +163,7 @@ if (projectNumbers.length > 0) {
   const { data: usedInventory, error: usedInventoryError } =
     await supabase
       .from("used_inventory")
-      .select("project_no,total_plant_cost")
+      .select("project_no,total_plant_cost,plant_installation")
       .in("project_no", projectNumbers);
 
   if (usedInventoryError) {
@@ -218,22 +223,25 @@ projectList.forEach((project) => {
     const customersWithProjects = data.map((customer) => {
   const project = projectMap.get(customer.id) || null;
 
-  const plantCost =
-    usedInventoryList.find(
-      (item) =>
-        item.project_no === project?.project_no
-    )?.total_plant_cost || 0;
+  const completedPlantRows = usedInventoryList.filter(
+    (item) =>
+      item.project_no === project?.project_no &&
+      String(item.plant_installation || "").trim().toLowerCase() === "completed"
+  );
 
-  const projectValue =
-    Number(project?.total_amount || 0);
+  const plantCost = completedPlantRows.reduce(
+    (sum, item) => sum + Number(item.total_plant_cost || 0),
+    0
+  );
 
- const hasPaymentHistory =
-  paidProjectIds.has(project?.id);
+  const projectValue = Number(project?.total_amount || 0);
 
-const profit =
-  hasPaymentHistory && Number(plantCost) > 0
-    ? projectValue - Number(plantCost)
-    : 0;
+  const hasPaymentHistory = paidProjectIds.has(project?.id);
+
+  const profit =
+    hasPaymentHistory && completedPlantRows.length > 0
+      ? projectValue - plantCost
+      : 0;
 
   return {
     ...customer,
@@ -302,6 +310,20 @@ const profit =
 
     const projectList = projects || [];
 
+    setProjectKpiTotals(
+      projectList.reduce(
+        (totals, project) => ({
+          totalAmount:
+            totals.totalAmount + Number(project.total_amount || 0),
+          received:
+            totals.received + Number(project.received || 0),
+          remaining:
+            totals.remaining + Number(project.remaining || 0),
+        }),
+        { totalAmount: 0, received: 0, remaining: 0 }
+      )
+    );
+
    // FETCH PROJECTS HAVING PAYMENT HISTORY
 
 const projectIds = projectList.map(
@@ -342,7 +364,7 @@ if (projectNumbers.length > 0) {
   const { data: usedInventory, error: usedInventoryError } =
     await supabase
       .from("used_inventory")
-      .select("project_no,total_plant_cost")
+      .select("project_no,total_plant_cost,plant_installation")
       .in("project_no", projectNumbers);
 
   if (usedInventoryError) {
@@ -401,22 +423,25 @@ projectList.forEach((project) => {
    const customersWithProjects = data.map((customer) => {
   const project = projectMap.get(customer.id) || null;
 
-  const plantCost =
-    usedInventoryList.find(
-      (item) =>
-        item.project_no === project?.project_no
-    )?.total_plant_cost || 0;
+  const completedPlantRows = usedInventoryList.filter(
+    (item) =>
+      item.project_no === project?.project_no &&
+      String(item.plant_installation || "").trim().toLowerCase() === "completed"
+  );
 
-  const projectValue =
-    Number(project?.total_amount || 0);
+  const plantCost = completedPlantRows.reduce(
+    (sum, item) => sum + Number(item.total_plant_cost || 0),
+    0
+  );
 
-  const hasPaymentHistory =
-  paidProjectIds.has(project?.id);
+  const projectValue = Number(project?.total_amount || 0);
 
-const profit =
-  hasPaymentHistory && Number(plantCost) > 0
-    ? projectValue - Number(plantCost)
-    : 0;
+  const hasPaymentHistory = paidProjectIds.has(project?.id);
+
+  const profit =
+    hasPaymentHistory && completedPlantRows.length > 0
+      ? projectValue - plantCost
+      : 0;
 
   return {
     ...customer,
@@ -985,7 +1010,7 @@ Payment Type
 
                   
 
-  <td className="px-3 py-2 border border-black text-center">
+  <td className="px-3 py-2 border border-black text-center whitespace-nowrap">
 
   <button
     type="button"
@@ -1010,7 +1035,7 @@ Payment Type
 </td>
 
 
-<td className="px-3 py-2 border border-black text-center">
+<td className="px-3 py-2 border border-black text-center whitespace-nowrap">
   {customer.vendor_name || "-"}
 </td>
 

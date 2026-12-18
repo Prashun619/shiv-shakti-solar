@@ -712,11 +712,6 @@ export default function MasterInventory() {
                 })
               )}
             </div>
-          /*
-           * Mobile:
-           * The table keeps its natural readable width and
-           * scrolls horizontally inside this container.
-           */
           <div className="
             hidden sm:block
             w-full
