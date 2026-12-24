@@ -478,7 +478,12 @@ if (!open || !item) return null;
   // Consumption is always displayed in FEET
   // ============================================================
 
-  if (productName.includes("c channel")) {
+  if (
+    productName.includes("c channel") ||
+    productName === "rafter 80*40*2 mm 21ft" ||
+    productName === "purlin 41*41*2 mm 21ft" ||
+    productName === "sloted purlin 41*41*2 mm 21ft"
+  ) {
     return "Ft";
   }
 

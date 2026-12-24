@@ -495,7 +495,10 @@ export default function Inventory() {
                   <div className="text-xs text-slate-500">Quantity</div>
                   <div className="font-medium">
                     {(() => {
-                      const isCChannel = String(item.product_name || "").trim().toLowerCase().includes("c channel");
+                      const isCChannel = String(item.product_name || "").trim().toLowerCase().includes("c channel") ||
+      ["rafter 80*40*2 mm 21ft", "purlin 41*41*2 mm 21ft", "sloted purlin 41*41*2 mm 21ft"].includes(
+        String(item.product_name || "").trim().toLowerCase()
+      );
 
                       if (isCChannel) {
                         const quantity = Number(item.purchased_quantity ?? item.quantity ?? 0);
@@ -526,7 +529,10 @@ export default function Inventory() {
                   <div className="text-xs text-slate-500">Unit Cost</div>
                   <div className="font-semibold">
                     {(() => {
-                      const isCChannel = String(item.product_name || "").trim().toLowerCase().includes("c channel");
+                      const isCChannel = String(item.product_name || "").trim().toLowerCase().includes("c channel") ||
+      ["rafter 80*40*2 mm 21ft", "purlin 41*41*2 mm 21ft", "sloted purlin 41*41*2 mm 21ft"].includes(
+        String(item.product_name || "").trim().toLowerCase()
+      );
 
                       if (isCChannel) {
                         const quantity = Number(item.purchased_quantity ?? item.quantity ?? 0);
@@ -775,7 +781,10 @@ export default function Inventory() {
       String(item.product_name || "")
         .trim()
         .toLowerCase()
-        .includes("c channel");
+        .includes("c channel") ||
+      ["rafter 80*40*2 mm 21ft", "purlin 41*41*2 mm 21ft", "sloted purlin 41*41*2 mm 21ft"].includes(
+        String(item.product_name || "").trim().toLowerCase()
+      );
 
     if (isCChannel) {
       const quantity =
@@ -852,7 +861,10 @@ export default function Inventory() {
       String(item.product_name || "")
         .trim()
         .toLowerCase()
-        .includes("c channel");
+        .includes("c channel") ||
+      ["rafter 80*40*2 mm 21ft", "purlin 41*41*2 mm 21ft", "sloted purlin 41*41*2 mm 21ft"].includes(
+        String(item.product_name || "").trim().toLowerCase()
+      );
 
     if (isCChannel) {
       const quantity = Number(

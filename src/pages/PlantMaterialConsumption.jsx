@@ -142,7 +142,10 @@ const [quantities, setQuantities] = useState({});
 
     if (
       name === "c channel 140x50x2 mm 9ft" ||
-      name === "c channel 140x50x2 mm 21ft"
+      name === "c channel 140x50x2 mm 21ft" ||
+      name === "rafter 80*40*2 mm 21ft" ||
+      name === "purlin 41*41*2 mm 21ft" ||
+      name === "sloted purlin 41*41*2 mm 21ft"
     ) {
       return "Ft";
     }

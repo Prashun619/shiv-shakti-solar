@@ -294,7 +294,10 @@ export async function saveInventorySerials(
       productName ===
         normalize("C Channel 140x50x2 mm 9ft") ||
       productName ===
-        normalize("C Channel 140x50x2 mm 21ft")
+        normalize("C Channel 140x50x2 mm 21ft") ||
+      productName === normalize("Rafter 80*40*2 mm 21ft") ||
+      productName === normalize("Purlin 41*41*2 mm 21ft") ||
+      productName === normalize("Sloted Purlin 41*41*2 mm 21ft")
     );
   }
 
@@ -446,6 +449,9 @@ used_quantity:
           category:
             category,
 
+          hsn_sac_code:
+            String(row.hsn_sac_code || "").trim(),
+
           purchase_type:
             row.purchase_type || "",
 
@@ -470,6 +476,10 @@ used_quantity:
 
       const master =
         masterMap.get(key);
+
+      if (!master.hsn_sac_code && row.hsn_sac_code) {
+        master.hsn_sac_code = String(row.hsn_sac_code).trim();
+      }
 
 
       // =================================================
@@ -515,7 +525,7 @@ used_quantity:
 
       } else if (isCChannel(row)) {
 
-        // C Channel purchase price is â‚¹ / Kg.
+        // C Channel purchase price is ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹ / Kg.
         // Total purchase cost is based on total weight.
 
         rowBaseCost =
@@ -632,7 +642,7 @@ used_quantity:
       //
       // Example:
       //
-      // 14 pieces Ã— 9 ft = 126 ft
+      // 14 pieces ÃƒÆ’Ã¢â‚¬â€ 9 ft = 126 ft
       // Used = 15 ft
       // Remaining = 111 ft
       //
@@ -883,7 +893,7 @@ if (isCChannel(master)) {
         //
         // Example:
         //
-        // 14 Ã— 9 ft = 126 ft
+        // 14 ÃƒÆ’Ã¢â‚¬â€ 9 ft = 126 ft
         // Used = 15 ft
         // Available = 111 ft
         //
@@ -1175,7 +1185,7 @@ if (isCChannel(master)) {
   // quantity    = pieces
   // length_ft   = feet per piece
   // total_weight = total kg
-  // price       = â‚¹ / Kg
+  // price       = ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹ / Kg
   //
   // Purchase cost is calculated from TOTAL WEIGHT.
   //
@@ -1426,12 +1436,12 @@ function calculateItemGST(item) {
   //
   // Example:
   //
-  // Product A = â‚¹1,00,000
-  // Product B = â‚¹50,000
-  // Transportation = â‚¹15,000
+  // Product A = ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹1,00,000
+  // Product B = ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹50,000
+  // Transportation = ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹15,000
   //
-  // A gets â‚¹10,000
-  // B gets â‚¹5,000
+  // A gets ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹10,000
+  // B gets ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹5,000
   //
   // Last row receives the remaining amount to avoid
   // rounding differences.
@@ -1678,6 +1688,8 @@ const unitCost =
 
       specification:
   item.specification || "",
+      hsn_sac_code:
+        String(item.hsn_sac_code || "").trim(),
 
       inverter_model:
         item.product_name === "Inverter"
@@ -2484,7 +2496,7 @@ export function calculateUnitCost(
 
 
 // ===================================================
-// C CHANNEL = â‚¹ / FT
+// C CHANNEL = ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹ / FT
 // ===================================================
 //
 // Total cost already includes:
@@ -2492,7 +2504,7 @@ export function calculateUnitCost(
 //   + GST
 //   + Transportation
 //
-// Convert the total landed cost into â‚¹ / ft.
+// Convert the total landed cost into ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹ / ft.
 //
 
 if (isCChannel(product)) {
@@ -2508,7 +2520,7 @@ if (isCChannel(product)) {
 
 
   // ===================================================
-  // OTHER PRODUCTS = â‚¹ / UNIT
+  // OTHER PRODUCTS = ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹ / UNIT
   // ===================================================
 
   return quantity > 0
@@ -2831,7 +2843,7 @@ if (isCChannel(product)) {
       //
       // Example:
       //
-      // 14 pieces Ã— 9 ft = 126 ft
+      // 14 pieces ÃƒÆ’Ã¢â‚¬â€ 9 ft = 126 ft
       // Used = 20 ft
       // Available = 106 ft
       //
@@ -3052,7 +3064,7 @@ if (isCChannel(product)) {
     return data || [];
   }
   // =====================================================
-  // FINANCE EXPENSE â†’ INVENTORY
+  // FINANCE EXPENSE ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ INVENTORY
   // =====================================================
 
   const FINANCE_INVENTORY_PRODUCTS = [
@@ -3061,6 +3073,9 @@ if (isCChannel(product)) {
     "Rafter",
     "C Channel 140x50x2 mm 9ft",
     "C Channel 140x50x2 mm 21ft",
+    "Rafter 80*40*2 mm 21ft",
+    "Purlin 41*41*2 mm 21ft",
+    "Sloted Purlin 41*41*2 mm 21ft",
     "Purlin 13 ft",
     "Purlin 21 ft",
     "Leg 6ft",

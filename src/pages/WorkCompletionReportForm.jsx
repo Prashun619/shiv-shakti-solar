@@ -1,7 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Download, Save } from "lucide-react";
 
 import { getCustomers } from "../services/customersService";
 import {
@@ -246,7 +245,7 @@ useEffect(() => {
   if (!shouldPrint || !isViewMode || !reportId || loading) return;
 
   const timer = window.setTimeout(() => {
-    window.print();
+    printWithCustomerFilename();
   }, 800);
 
   return () => window.clearTimeout(timer);
@@ -375,6 +374,36 @@ if (key === "total_project_cost" || key === "subsidy_amount") {
       .join(", ");
   }
 
+
+  // JIR address: customer address, city and PIN only.
+  function getJirCustomerAddress() {
+    const customer = customers.find(
+      (item) => String(item.id) === String(customerId)
+    );
+
+    return [
+      customer?.address,
+      customer?.city,
+      customer?.pincode,
+    ]
+      .map((value) => String(value || "").trim())
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  function formatJirAmount(value) {
+    const raw = String(value ?? "").trim();
+
+    if (!raw) return "";
+
+    const numeric = Number(raw.replace(/,/g, ""));
+
+    return Number.isFinite(numeric)
+      ? numeric.toLocaleString("en-IN", {
+          maximumFractionDigits: 2
+        })
+      : raw;
+  }
   function handleCustomerChange(id) {
     setCustomerId(id);
 
@@ -599,9 +628,46 @@ if (loading && reportId) {
         ? form.battery_manufacturer_name
         : form.battery_manufacturer;
 
+const printWithCustomerFilename = () => {
+  const previousTitle = document.title;
+  const safeName = (customerName || form.applicant_name || "Customer Name").replace(/[\\/:*?"<>|]/g, "-").trim();
+  document.title = `WCR-${safeName}`;
+  const restoreTitle = () => {
+    document.title = previousTitle;
+    window.removeEventListener("afterprint", restoreTitle);
+  };
+  window.addEventListener("afterprint", restoreTitle);
+  window.print();
+  window.setTimeout(restoreTitle, 3000);
+};
+
+const downloadPDF = () => {
+  printWithCustomerFilename();
+};   
+
     return (
-      <>
-        <div className="wcr-word-document">
+  <>
+    <div className="mx-auto mb-5 flex max-w-[210mm] flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        onClick={() => navigate("/work-completion-report")}
+        className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 font-bold text-white shadow-md transition hover:from-blue-700 hover:to-cyan-600"
+      >
+        <ArrowLeft size={18} />
+        Back
+      </button>
+
+      <button
+        type="button"
+        onClick={downloadPDF}
+        className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-emerald-600 to-green-500 px-5 py-2.5 font-bold text-white shadow-md transition hover:from-emerald-700 hover:to-green-600"
+      >
+        <Download size={18} />
+        Download PDF
+      </button>
+    </div>
+
+    <div className="wcr-word-document">
 
           {/* PAGE 1 */}
           <div className="wcr-word-page">
@@ -619,7 +685,7 @@ if (loading && reportId) {
                 Madhya Pradesh Poorv Vidyut Vitran Company
               </p>
 
-              <p>Sir/Madam.</p>
+              <p>Sir/Madam,</p>
 
               <p className="wcr-word-subject">
                 <strong>Sub:</strong> Submission of work completion report (to be submitted by the applicant) for system documentation requirements.
@@ -628,7 +694,7 @@ if (loading && reportId) {
               <p className="wcr-word-reference">
                 <strong>Ref:</strong> Our Application Registration No.:{" "}
                 <strong><u>{printValue(form.application_number)}</u></strong>
-                {"                         "}dt:{" "}
+                {" "}dt:{" "}
                 <strong><u>{formatPrintDate(form.approval_date)}</u></strong>
               </p>
 
@@ -813,173 +879,234 @@ if (loading && reportId) {
               </ol>
             </div>
           </div>
-          {/* PAGE 5 - JOINT INSPECTION REPORT */}
+          {/* PAGE 5 - VECTOR JOINT INSPECTION REPORT */}
           <div className="wcr-word-page wcr-jir-page">
+            <div className="wcr-jir-sheet">
 
-            <div className="wcr-jir-header">
-              <div className="wcr-jir-company">
-                SHIV SHAKTI SOLAR ENERGY
-              </div>
-              <div className="wcr-jir-address">
-                Ward No. 07, In front of Stadium, Nowgong, Chhatarpur,
-                Madhya Pradesh - 471201
-              </div>
-              <div className="wcr-jir-contact">
-                Email: shivshaktienergies01@gmail.com
-                <span> | </span>
-                Contact Number: 9406731278
-              </div>
-            </div>
+              {/* Original-style vector header curves */}
+              <svg className="wcr-jir-top-wave" viewBox="0 0 1000 180"
+                preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 0 H310 C190 15 90 40 0 105 Z"
+                  fill="#83b9d4" />
+                <path d="M0 130 C180 45 325 155 515 112 S825 115 1000 42
+                  L1000 91 C815 156 690 143 510 147 S175 83 0 160 Z"
+                  fill="#9bce68" />
+                <path d="M0 145 C180 65 330 168 515 129 S830 128 1000 65
+                  L1000 105 C830 166 680 161 500 163 S165 103 0 178 Z"
+                  fill="#f0d16b" />
+              </svg>
 
-            <h2 className="wcr-jir-title">
-              JOINT INSPECTION REPORT
-            </h2>
+              <header className="wcr-jir-header">
+                <div className="wcr-jir-company-name">
+                  SHIV SHAKTI SOLAR ENERGY
+                </div>
 
-            <p className="wcr-jir-intro">
-              It is certifying that a grid connected solar PV Power plant
-              has been installed with following details:
-            </p>
+                <div className="wcr-jir-company-address">
+                  Ward No. 07, In front of Stadium, Nowgong,
+                  Chhatarpur, Madhya Pradesh - 471201
+                </div>
 
-            <div className="wcr-jir-details">
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">1.</span>
-                <span className="wcr-jir-label">Name of the Beneficiary</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{printValue(customerName || form.applicant_name)}</span>
-              </div>
+                <div className="wcr-jir-contact-details">
+                  Email: shivshaktienergies01@gmail.com
+                  <span> | </span>
+                  Contact Number: 9406731278
+                </div>
+              </header>
 
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">2.</span>
-                <span className="wcr-jir-label">Address of installations with pin code</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{printValue(installationAddress || form.installation_address)}</span>
+              <div className="wcr-jir-title">
+                JOINT INSPECTION REPORT
               </div>
 
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">3.</span>
-                <span className="wcr-jir-label">Electricity Consumer Number</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{printValue(form.consumer_number)}</span>
+              <p className="wcr-jir-intro">
+                It is certifying that a grid connected solar PV Power plant
+                has been installed with following details:
+              </p>
+
+              <div className="wcr-jir-details">
+
+                <div className="wcr-jir-row">
+                  <span>1.</span>
+                  <span>Name of the Beneficiary</span>
+                  <span>:</span>
+                  <strong>{printValue(customerName || form.applicant_name)}</strong>
+                </div>
+
+                <div className="wcr-jir-row">
+                  <span>2.</span>
+                  <span>Address of installations with pin code</span>
+                  <span>:</span>
+                  <strong className="wcr-jir-address-value">
+                    {printValue(getJirCustomerAddress())}
+                  </strong>
+                </div>
+
+                <div className="wcr-jir-row">
+                  <span>3.</span>
+                  <span>Electricity Consumer Number</span>
+                  <span>:</span>
+                  <strong>{printValue(form.consumer_number)}</strong>
+                </div>
+
+                <div className="wcr-jir-row">
+                  <span>4.</span>
+                  <span>Approval Number</span>
+                  <span>:</span>
+                  <strong>{printValue(form.approval_number)}</strong>
+                </div>
+
+                <div className="wcr-jir-row">
+                  <span>5.</span>
+                  <span>Solar PV module capacity (DC)</span>
+                  <span>:</span>
+                  <strong>
+                    {printValue(formatPrintCapacity(form.inspection_dc_capacity, "kWp"))}
+                  </strong>
+                </div>
+
+                <div className="wcr-jir-row">
+                  <span>6.</span>
+                  <span>Inverter capacity (AC) (Normal output power)</span>
+                  <span>:</span>
+                  <strong>
+                    {printValue(formatPrintCapacity(form.inspection_ac_capacity, "kW"))}
+                  </strong>
+                </div>
+
+                <div className="wcr-jir-row">
+                  <span>7.</span>
+                  <span>Date Of Installation</span>
+                  <span>:</span>
+                  <strong>{formatPrintDate(form.installation_commissioning_date)}</strong>
+                </div>
+
+                <div className="wcr-jir-row">
+                  <span>8.</span>
+                  <span>Date of Joint Inspection</span>
+                  <span>:</span>
+                  <strong>{formatPrintDate(form.joint_inspection_date)}</strong>
+                </div>
+
+                <div className="wcr-jir-row">
+                  <span>9.</span>
+                  <span>Metering Arrangement</span>
+                  <span>:</span>
+                  <strong className="wcr-jir-meter">
+                    {printValue(form.metering_arrangement || "NET METER")}
+                  </strong>
+                </div>
+
               </div>
 
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">4.</span>
-                <span className="wcr-jir-label">Approval Number</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{printValue(form.approval_number)}</span>
+              <div className="wcr-jir-inspection">
+                The above system is as per BIS/MNRE specifications and has been checked for its performance on and it is working satisfactorily.
               </div>
 
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">5.</span>
-                <span className="wcr-jir-label">Solar PV module capacity (DC)</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{printValue(formatPrintCapacity(form.inspection_dc_capacity, "kWp"))}</span>
+              {/* First signature section */}
+              <div className="wcr-jir-signature-grid">
+
+                <div className="wcr-jir-signature-heading"></div>
+                <div className="wcr-jir-signature-heading">DISCOM</div>
+                <div className="wcr-jir-signature-heading">EMPANELLED AGENCY</div>
+                <div className="wcr-jir-signature-heading">CONSUMER</div>
+
+                <div>Name:</div>
+                <div className="wcr-jir-signature-value">MPPKVVCL</div>
+                <div className="wcr-jir-signature-value">PRASHUN DIXIT</div>
+                <div className="wcr-jir-signature-value">
+                  {printValue(customerName || form.applicant_name)}
+                </div>
+
+                <div>Designation:</div>
+                <div>JE</div>
+                <div>PROJECT ENGINEER</div>
+                <div></div>
+
+                <div>Date:</div>
+                <div></div>
+                <div>{formatPrintDate(form.joint_inspection_date)}</div>
+                <div>{formatPrintDate(form.joint_inspection_date)}</div>
+
+                <div>Sign:</div>
+                <div className="wcr-jir-signature-space"></div>
+                <div className="wcr-jir-signature-space"></div>
+                <div className="wcr-jir-signature-space"></div>
+
+                <div>Seal:</div>
+                <div className="wcr-jir-signature-seal"></div>
+                <div className="wcr-jir-signature-seal"></div>
+                <div className="wcr-jir-signature-seal"></div>
+
               </div>
 
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">6.</span>
-                <span className="wcr-jir-label">Inverter capacity (AC) (Normal output power)</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{printValue(formatPrintCapacity(form.inspection_ac_capacity, "kW"))}</span>
+              <div className="wcr-jir-cost-intro">
+                It is certified that the above system has been purchased
+                with following details:
               </div>
 
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">7.</span>
-                <span className="wcr-jir-label">Date Of Installation</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{formatPrintDate(form.installation_commissioning_date)}</span>
+              {/* Fixed project cost details */}
+              <div className="wcr-jir-cost-details">
+
+                <div>
+                  <span>1. Total project cost -</span>
+                  <strong>{String.fromCharCode(0x20B9)}1,85,000 /-</strong>
+                </div>
+
+                <div>
+                  <span>2. Subsidy amount -</span>
+                  <strong>{String.fromCharCode(0x20B9)}78,000 /-</strong>
+                </div>
+
+                <div>
+                  <span>3. Amount paid by beneficiary -</span>
+                  <strong>{String.fromCharCode(0x20B9)}1,07,000 /-</strong>
+                </div>
+
               </div>
 
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">8.</span>
-                <span className="wcr-jir-label">Date of Joint Inspection</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{formatPrintDate(form.joint_inspection_date)}</span>
+              {/* Lower agency and consumer signature section */}
+              <div className="wcr-jir-closing-signatures">
+
+                <div className="wcr-jir-closing-party wcr-jir-agency-bottom">
+                  <strong>EMPANELLED AGENCY</strong>
+
+                  <div className="wcr-jir-closing-name-row">
+                    <span>Name:</span>
+                    <strong>Shiv Shakti Solar Energy</strong>
+                  </div>
+
+                  <div className="wcr-jir-sincerely">
+  Sincerely
+</div>
+
+<div className="wcr-jir-footer-company">
+  Shiv Shakti Solar Energy
+</div>
+                </div>
+
+                <div className="wcr-jir-closing-party">
+                  <strong>CONSUMER NAME &amp; SIGN</strong>
+
+                  <strong className="wcr-jir-customer-name">
+                    {printValue(customerName || form.applicant_name)}
+                  </strong>
+                </div>
+
               </div>
 
-              <div className="wcr-jir-row">
-                <span className="wcr-jir-number">9.</span>
-                <span className="wcr-jir-label">Metering Arrangement</span>
-                <span className="wcr-jir-colon">:</span>
-                <span className="wcr-jir-value">{printValue(form.metering_arrangement || "NET METER")}</span>
-              </div>
-            </div>
+              {/* Original-style vector footer curves */}
+              <svg className="wcr-jir-bottom-wave" viewBox="0 0 1000 180"
+                preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 52 C180 15 310 110 500 108 S830 100 1000 10
+                  L1000 55 C820 145 690 130 500 135 S170 65 0 95 Z"
+                  fill="#9bce68" />
+                <path d="M0 75 C180 35 320 125 500 126 S835 120 1000 40
+                  L1000 83 C820 159 680 151 500 151 S165 91 0 118 Z"
+                  fill="#f0d16b" />
+                <path d="M0 100 C180 61 315 145 500 145 S820 145 1000 70
+                  L1000 180 H0 Z"
+                  fill="#83b9d4" />
+              </svg>
 
-            <div className="wcr-jir-inspection">
-              The above system is as per BIS/MNRE specifications and has
-              been checked for its performance on
-              <span className="wcr-jir-blank"></span>
-              and it is working satisfactorily.
-            </div>
-
-            <div className="wcr-jir-signatures">
-              <div className="wcr-jir-signature">
-                <div className="wcr-jir-sign-space"></div>
-                <strong>DISCOM</strong>
-                <strong>MPPKVVCL</strong>
-                <strong>JE</strong>
-                <div className="wcr-jir-small-space"></div>
-                Name: __________________
-                <br />
-                Designation: _____________
-                <br />
-                Date: ___________________
-                <br />
-                Sign: ___________________
-                <br />
-                Seal:
-              </div>
-
-              <div className="wcr-jir-signature">
-                <div className="wcr-jir-sign-space"></div>
-                <strong>EMPANELLED AGENCY</strong>
-                <strong>PRASHUN DIXIT</strong>
-                <strong>PROJECT ENGINEER</strong>
-                <div className="wcr-jir-small-space"></div>
-                Sign: ___________________
-                <br />
-                Seal:
-              </div>
-
-              <div className="wcr-jir-signature">
-                <div className="wcr-jir-sign-space"></div>
-                <strong>CONSUMER NAME &amp; SIGN</strong>
-                <div className="wcr-jir-small-space"></div>
-                Name: __________________
-                <br />
-                Sign: ___________________
-              </div>
-            </div>
-
-            <div className="wcr-jir-cost-intro">
-              It is certified that the above system has been purchased
-              with following details:
-            </div>
-
-            <div className="wcr-jir-cost-details">
-              <div>
-                <span>1. Total project cost</span>
-                <span>Rs. {printValue(form.total_project_cost)}/-</span>
-              </div>
-              <div>
-                <span>2. Subsidy amount</span>
-                <span>Rs. {printValue(form.subsidy_amount)}/-</span>
-              </div>
-              <div>
-                <span>3. Amount paid by beneficiary</span>
-                <span>Rs. {printValue(form.beneficiary_paid_amount)}/-</span>
-              </div>
-            </div>
-
-            <div className="wcr-jir-closing">
-              <div className="wcr-jir-agency-sign">
-                <strong>EMPANELLED AGENCY</strong>
-                <strong>Shiv Shakti Solar Energy</strong>
-              </div>
-              <div className="wcr-jir-sincerely">Sincerely</div>
-              <div className="wcr-jir-company-bottom">
-                Shiv Shakti Solar Energy
-              </div>
             </div>
           </div>
         </div>
@@ -988,6 +1115,10 @@ if (loading && reportId) {
           @page {
             size: A4 portrait;
             margin: 1in;
+          }
+
+          @page:first {
+            margin-top: 0.35in;
           }
 
           .wcr-word-document {
@@ -1021,7 +1152,7 @@ if (loading && reportId) {
 
           .wcr-word-title span {
             display: block;
-            font-size: 11pt;
+            font-size: 10.5pt;
             font-weight: 400;
           }
 
@@ -1085,161 +1216,422 @@ if (loading && reportId) {
             font-weight: 700 !important;
           }
           /* PAGE 4 - MANUAL SPACING CONTROLS */
-          /* PAGE 5 - JOINT INSPECTION CERTIFICATE */
-          .wcr-jir-page {
-            padding-top: 18px;
+          /* PAGE 5 - VECTOR JOINT INSPECTION REPORT */
+
+          @page wcrJirA4 {
+            size: A4 portrait;
+            margin: 0;
+          }
+
+          .wcr-word-page.wcr-jir-page {
+            box-sizing: border-box;
+            width: 210mm;
+            height: 297mm;
+            min-height: 297mm;
+            max-height: 297mm;
+            max-width: 210mm;
+            margin: 0 auto 20px;
+            padding: 0;
+            background: #fff;
+            overflow: hidden;
+            page: wcrJirA4;
+            break-inside: avoid;
+            page-break-inside: avoid;
+          }
+
+          .wcr-jir-sheet {
+            position: relative;
+            box-sizing: border-box;
+            width: 210mm;
+            height: 297mm;
+            padding: 2.54cm !important;
+            overflow: hidden;
+            background: #fff;
+            color: #000;
             font-family: Arial, sans-serif;
-            font-size: 9pt;
-            line-height: 1.25;
-            color: #111;
+            font-size: 8pt;
+            line-height: 1.2;
+          }
+
+          /* All certificate text uses one size and black colour */
+          .wcr-jir-sheet,
+          .wcr-jir-sheet * {
+            box-sizing: border-box;
+            color: #000 !important;
+            font-family: Arial, sans-serif !important;
+            font-size: 8pt !important;
+          }
+
+          .wcr-jir-top-wave {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 34mm;
+            z-index: 0;
+          }
+
+          .wcr-jir-bottom-wave {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            height: 31mm;
+            z-index: 0;
+          }
+
+          .wcr-jir-header,
+          .wcr-jir-title,
+          .wcr-jir-intro,
+          .wcr-jir-details,
+          .wcr-jir-inspection,
+          .wcr-jir-signatures,
+          .wcr-jir-cost-intro,
+          .wcr-jir-cost-details,
+          .wcr-jir-closing-signatures,
+          .wcr-jir-sincerely,
+          .wcr-jir-footer-company {
+            position: relative;
+            z-index: 1;
           }
 
           .wcr-jir-header {
+            height: 31mm;
+            padding-top: 7mm;
             text-align: center;
-            padding: 13px 8px 11px;
-            margin-bottom: 13px;
-            color: #fff;
-            background: linear-gradient(110deg, #123b68, #087e8b, #15966b);
-            print-color-adjust: exact;
-            -webkit-print-color-adjust: exact;
+            line-height: 1.5;
           }
 
           .wcr-jir-company {
-            font-size: 17pt;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            margin-bottom: 5px;
-          }
-
-          .wcr-jir-address {
-            font-size: 8.5pt;
-            font-weight: 600;
-          }
-
-          .wcr-jir-contact {
-            font-size: 8pt;
-            margin-top: 5px;
+            font-weight: 700;
           }
 
           .wcr-jir-title {
+            margin: 1mm 0 9mm;
             text-align: center;
-            font-size: 13pt;
-            font-weight: 800;
+            font-weight: 700;
             text-decoration: underline;
-            margin: 12px 0 10px;
           }
 
           .wcr-jir-intro {
-            margin: 8px 0 10px;
-            text-align: justify;
+            margin: 0 0 4mm;
           }
 
           .wcr-jir-details {
-            margin: 0 0 9px;
+            width: 100%;
           }
 
           .wcr-jir-row {
             display: grid;
-            grid-template-columns: 22px minmax(0, 1.2fr) 12px minmax(0, 1fr);
-            align-items: start;
-            gap: 3px;
-            margin: 5px 0;
-            min-height: 17px;
-            break-inside: avoid;
+            grid-template-columns: 7mm 82mm 5mm minmax(0, 1fr);
+            align-items: center;
+            min-height: 5.2mm;
+            gap: 0;
+            line-height: 1.15;
           }
 
-          .wcr-jir-number {
+          .wcr-jir-row strong {
+            font-weight: 600;
+          }
+
+          .wcr-jir-address-value {
+            white-space: nowrap;
+            overflow: visible;
+          }
+
+          .wcr-jir-meter {
+            text-decoration: underline;
             font-weight: 700;
           }
 
-          .wcr-jir-label {
-            font-weight: 600;
-          }
-
-          .wcr-jir-colon {
-            text-align: center;
-          }
-
-          .wcr-jir-value {
-            font-weight: 600;
-            overflow-wrap: anywhere;
-            border-bottom: 1px dotted #777;
-            min-height: 16px;
-          }
-
           .wcr-jir-inspection {
-            margin: 12px 0 8px;
-            text-align: justify;
+            margin: 6mm 0 5mm;
             line-height: 1.4;
-          }
-
-          .wcr-jir-blank {
-            display: inline-block;
-            min-width: 65px;
-            border-bottom: 1px solid #222;
-            margin: 0 4px;
           }
 
           .wcr-jir-signatures {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 9px;
-            margin-top: 10px;
-            font-size: 7.5pt;
+            grid-template-columns: 1fr 1fr 1fr;
+            column-gap: 6mm;
+            min-height: 39mm;
+            align-items: start;
           }
 
           .wcr-jir-signature {
             min-width: 0;
-            line-height: 1.55;
-            overflow-wrap: anywhere;
+            line-height: 1.6;
           }
 
           .wcr-jir-signature strong {
             display: block;
-            font-size: 7.5pt;
+            font-weight: 700;
           }
 
-          .wcr-jir-sign-space {
-            height: 32px;
+          .wcr-jir-signature p {
+            margin: 1.5mm 0;
           }
 
-          .wcr-jir-small-space {
-            height: 7px;
+          .wcr-jir-center {
+            text-align: center;
+          }
+
+          .wcr-jir-customer-name {
+            display: block;
+            margin-top: 2mm;
+            text-align: center;
+            font-weight: 700;
+            overflow-wrap: anywhere;
           }
 
           .wcr-jir-cost-intro {
-            margin-top: 12px;
-            font-weight: 600;
+            margin: 4mm 0 2mm;
+            font-weight: 400;
           }
 
           .wcr-jir-cost-details {
-            margin: 5px 0 0 10px;
-          }
+  margin-left: 7mm;
+  width: 150mm;
+}
 
           .wcr-jir-cost-details div {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            margin: 4px 0;
+            display: grid;
+            grid-template-columns: 75mm 1fr;
+            align-items: center;
+            min-height: 5.5mm;
           }
 
-          .wcr-jir-closing {
-            margin-top: 12px;
-            text-align: right;
-            line-height: 1.35;
+          .wcr-jir-cost-details strong {
+            font-weight: 700;
+            white-space: nowrap;
           }
 
-          .wcr-jir-agency-sign strong {
+          .wcr-jir-closing-signatures {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 10mm;
+            margin-top: 12mm;
+            min-height: 25mm;
+          }
+
+          .wcr-jir-closing-signatures strong {
             display: block;
+            font-weight: 700;
           }
 
           .wcr-jir-sincerely {
-            margin-top: 5px;
+            margin-top: 7mm;
           }
 
-          .wcr-jir-company-bottom {
+          .wcr-jir-footer-company {
+            position: absolute;
+            left: 12mm;
+            bottom: 10mm;
             font-weight: 700;
-            margin-top: 3px;
+          }
+
+          @media screen {
+            .wcr-word-page.wcr-jir-page {
+              width: 210mm !important;
+              height: 297mm !important;
+              max-width: 210mm !important;
+              min-height: 297mm !important;
+              margin: 20px auto !important;
+              padding: 0 !important;
+              box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+            }
+          }
+
+          @media print {
+            .wcr-word-page.wcr-jir-page {
+              page: wcrJirA4 !important;
+              width: 210mm !important;
+              height: 297mm !important;
+              min-height: 297mm !important;
+              max-height: 297mm !important;
+              max-width: 210mm !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              overflow: hidden !important;
+              break-inside: avoid !important;
+              page-break-inside: avoid !important;
+            }
+
+            .wcr-jir-sheet {
+              width: 210mm !important;
+              height: 297mm !important;
+              overflow: hidden !important;
+              print-color-adjust: exact !important;
+              -webkit-print-color-adjust: exact !important;
+            }
+
+            .wcr-jir-top-wave,
+            .wcr-jir-bottom-wave {
+              print-color-adjust: exact !important;
+              -webkit-print-color-adjust: exact !important;
+            }
+          }
+          /* JIR HEADER AND SIGNATURE REFINEMENTS */
+
+          .wcr-jir-header .wcr-jir-company-name {
+            color: #1d568c !important;
+            font-size: 18pt !important;
+            font-weight: 700 !important;
+            line-height: 1.25 !important;
+            margin-bottom: 2mm;
+            text-align: center;
+          }
+
+          .wcr-jir-header .wcr-jir-company-address {
+            color: #245b36 !important;
+            font-size: 9pt !important;
+            font-weight: 600;
+            line-height: 1.4 !important;
+            text-align: center;
+          }
+
+          .wcr-jir-header .wcr-jir-contact-details {
+            color: #000 !important;
+            font-size: 8pt !important;
+            line-height: 1.5 !important;
+            text-align: center;
+          }
+
+          .wcr-jir-header .wcr-jir-contact-details span {
+            color: #000 !important;
+            font-size: 8pt !important;
+          }
+
+          /* Four-column signature arrangement */
+
+          .wcr-jir-signature-grid {
+            display: grid !important;
+            grid-template-columns: 20mm 1fr 1.2fr 1fr !important;
+            grid-template-rows: 6mm 6mm 6mm 6mm 15mm 10mm;
+            column-gap: 2mm;
+            row-gap: 1mm;
+            width: 100%;
+            min-height: 50mm;
+            margin-top: 2mm;
+            align-items: center;
+          }
+
+          .wcr-jir-signature-grid > div {
+            min-width: 0;
+            font-size: 8pt !important;
+            line-height: 1.2;
+            color: #000 !important;
+          }
+
+          .wcr-jir-signature-grid > div:nth-child(4n + 1) {
+            text-align: left;
+          }
+
+          .wcr-jir-signature-grid > div:nth-child(4n + 2),
+          .wcr-jir-signature-grid > div:nth-child(4n + 3),
+          .wcr-jir-signature-grid > div:nth-child(4n + 4) {
+            text-align: center;
+          }
+
+          .wcr-jir-signature-grid .wcr-jir-signature-heading {
+            font-weight: 700;
+            white-space: nowrap;
+            text-align: center !important;
+          }
+
+          .wcr-jir-signature-grid .wcr-jir-signature-value {
+            font-weight: 700;
+          }
+
+          .wcr-jir-signature-grid .wcr-jir-signature-space {
+            height: 14mm;
+            border-bottom: 0;
+          }
+
+          .wcr-jir-signature-grid .wcr-jir-signature-seal {
+            height: 8mm;
+          }
+
+          /* Amounts sit immediately after their respective dashes */
+
+          .wcr-jir-cost-details {
+            width: 100% !important;
+            margin-left: 7mm !important;
+          }
+
+          .wcr-jir-cost-details div {
+            display: flex !important;
+            justify-content: flex-start !important;
+            align-items: center;
+            gap: 2mm !important;
+            width: 100%;
+            min-height: 5.5mm;
+          }
+
+          .wcr-jir-cost-details span,
+          .wcr-jir-cost-details strong {
+            font-size: 8pt !important;
+            color: #000 !important;
+          }
+
+          .wcr-jir-cost-details strong {
+            font-weight: 700;
+            white-space: nowrap;
+          }
+
+          /* Lower agency and consumer signature arrangement */
+
+          .wcr-jir-closing-signatures {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            column-gap: 10mm;
+            margin-top: 12mm !important;
+            min-height: 25mm;
+          }
+
+          .wcr-jir-closing-party {
+            min-width: 0;
+            text-align: center;
+          }
+
+          .wcr-jir-closing-party > strong {
+            display: block;
+            font-size: 8pt !important;
+            font-weight: 700;
+            text-align: center;
+          }
+
+          .wcr-jir-closing-name-row {
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            gap: 3mm;
+            margin-top: 4mm;
+            white-space: nowrap;
+          }
+
+          .wcr-jir-closing-name-row span,
+          .wcr-jir-closing-name-row strong {
+            font-size: 8pt !important;
+            color: #000 !important;
+          }
+
+          .wcr-jir-closing-name-row strong {
+            font-weight: 600;
+          }
+
+          .wcr-jir-sincerely {
+            margin-top: 12mm !important;
+            font-size: 8pt !important;
+          }
+
+          .wcr-jir-footer-company {
+            position: relative !important;
+            left: auto !important;
+            bottom: auto !important;
+            margin-top: 15mm !important;
+            font-size: 8pt !important;
+            font-weight: 700;
+            z-index: 1;
           }
           .wcr-word-page-fourth {
             --wcr-page4-seal-space: 110px;
@@ -1392,6 +1784,489 @@ if (loading && reportId) {
               break-before: page !important;
             }
           }
+          /* JIR FINAL ALIGNMENT AND TYPOGRAPHY */
+
+          /* Move company details upward into the header white space */
+          .wcr-jir-header {
+            height: 31mm !important;
+            padding-top: 0mm !important;
+            margin-top: 0 !important;
+            line-height: 1.4 !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-header .wcr-jir-company-name {
+            color: #1d568c !important;
+            font-size: 18pt !important;
+            font-weight: 700 !important;
+            line-height: 1.2 !important;
+            margin-bottom: 1.5mm !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-header .wcr-jir-company-address {
+            color: #245b36 !important;
+            font-size: 9pt !important;
+            font-weight: 600 !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-header .wcr-jir-contact-details,
+          .wcr-jir-header .wcr-jir-contact-details span {
+            color: #000 !important;
+            font-size: 9pt !important;
+            text-align: center !important;
+          }
+
+          /* Larger certificate heading */
+          .wcr-jir-sheet .wcr-jir-title {
+            font-size: 14pt !important;
+            font-weight: 700 !important;
+            text-align: center !important;
+            margin: -9mm 0 7mm !important;
+          }
+
+          /* Increase regular certificate text slightly */
+          .wcr-jir-sheet,
+          .wcr-jir-sheet * {
+            font-size: 9pt !important;
+          }
+
+          .wcr-jir-header .wcr-jir-company-name {
+            font-size: 18pt !important;
+          }
+
+          .wcr-jir-header .wcr-jir-company-address {
+            font-size: 9pt !important;
+          }
+
+          .wcr-jir-header .wcr-jir-contact-details,
+          .wcr-jir-header .wcr-jir-contact-details span {
+            font-size: 9pt !important;
+          }
+
+          .wcr-jir-sheet .wcr-jir-title {
+            font-size: 14pt !important;
+          }
+
+          /* Keep the signature columns aligned */
+          .wcr-jir-signature-grid {
+            grid-template-columns: 20mm 1fr 1.2fr 1fr !important;
+            grid-template-rows: 7mm 7mm 7mm 7mm 13mm 9mm !important;
+            column-gap: 2mm !important;
+            row-gap: 1mm !important;
+            align-items: center !important;
+            width: 100% !important;
+          }
+
+          .wcr-jir-signature-grid > div {
+            font-size: 9pt !important;
+            color: #000 !important;
+          }
+
+          .wcr-jir-signature-grid .wcr-jir-signature-heading {
+            font-size: 9pt !important;
+            font-weight: 700 !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-signature-grid .wcr-jir-signature-value {
+            font-size: 9pt !important;
+            font-weight: 700 !important;
+          }
+
+          /* Lower signature blocks share the same centre alignment */
+          .wcr-jir-closing-signatures {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            align-items: start !important;
+            column-gap: 10mm !important;
+            margin-top: 9mm !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-closing-party {
+            text-align: center !important;
+            min-width: 0;
+          }
+
+          .wcr-jir-closing-party > strong {
+            display: block !important;
+            text-align: center !important;
+            font-size: 9pt !important;
+            font-weight: 700 !important;
+          }
+
+          .wcr-jir-closing-name-row {
+            display: flex !important;
+            justify-content: center !important;
+            align-items: baseline !important;
+            gap: 2mm !important;
+            margin-top: 3mm !important;
+            white-space: nowrap !important;
+          }
+
+          .wcr-jir-closing-name-row span,
+          .wcr-jir-closing-name-row strong {
+            font-size: 9pt !important;
+            color: #000 !important;
+          }
+
+          .wcr-jir-agency-bottom .wcr-jir-sincerely {
+            position: static !important;
+            margin-top: 12mm !important;
+            text-align: center !important;
+            font-size: 9pt !important;
+          }
+
+          .wcr-jir-agency-bottom .wcr-jir-footer-company {
+            position: static !important;
+            margin-top: 8mm !important;
+            text-align: center !important;
+            font-size: 9pt !important;
+            font-weight: 700 !important;
+          }
+
+          .wcr-jir-closing-party .wcr-jir-customer-name {
+            display: block !important;
+            margin-top: 3mm !important;
+            text-align: center !important;
+            font-size: 9pt !important;
+            font-weight: 700 !important;
+          }
+
+          /* Centre the complete A4 page horizontally */
+          @media screen {
+            .wcr-word-page.wcr-jir-page {
+              width: 210mm !important;
+              min-width: 210mm !important;
+              max-width: 210mm !important;
+              height: 297mm !important;
+              margin: 20px auto !important;
+              position: relative !important;
+              left: auto !important;
+              transform: none !important;
+            }
+
+            .wcr-jir-sheet {
+              width: 210mm !important;
+              margin-left: auto !important;
+              margin-right: auto !important;
+            }
+          }
+
+          @media print {
+            .wcr-word-page.wcr-jir-page {
+              width: 210mm !important;
+              min-width: 210mm !important;
+              max-width: 210mm !important;
+              height: 297mm !important;
+              margin-left: auto !important;
+              margin-right: auto !important;
+              position: relative !important;
+              left: auto !important;
+              transform: none !important;
+            }
+
+            .wcr-jir-sheet {
+              width: 210mm !important;
+              height: 297mm !important;
+              margin-left: auto !important;
+              margin-right: auto !important;
+            }
+          }
+
+          /* JIR FINAL POSITION AND ALIGNMENT REFINEMENT */
+
+          /* Move company information further upwards */
+          .wcr-jir-header {
+            position: relative !important;
+            top: -4mm !important;
+            transform: none !important;
+            text-align: center !important;
+          }
+
+          /* Centre the full introduction and inspection details */
+          .wcr-jir-intro {
+            width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            text-align: left !important;
+          }
+
+          .wcr-jir-details {
+            width: 94% !important;
+            margin-left: 7mm !important;
+  margin-right: 0 !important;
+}
+
+          .wcr-jir-details .wcr-jir-row {
+            width: 100%;
+            grid-template-columns: 4mm 72mm 6mm minmax(0, 1fr) !important;
+            text-align: left;
+          }
+
+          /* Bold JE, PROJECT ENGINEER and the two inspection dates */
+          .wcr-jir-signature-grid > div:nth-child(10),
+          .wcr-jir-signature-grid > div:nth-child(11),
+          .wcr-jir-signature-grid > div:nth-child(15),
+          .wcr-jir-signature-grid > div:nth-child(16) {
+            font-weight: 700 !important;
+          }
+
+          /* Both lower signature columns have identical alignment */
+          .wcr-jir-closing-signatures {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            column-gap: 10mm !important;
+            align-items: start !important;
+            margin-top: 9mm !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-closing-party {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            text-align: center !important;
+            min-height: 48mm !important;
+            width: 100%;
+          }
+
+          .wcr-jir-closing-party > strong:first-child {
+            width: 100%;
+            text-align: center !important;
+          }
+
+          /* Agency name and customer name share the same name-row position */
+          .wcr-jir-closing-name-row {
+            display: flex !important;
+            justify-content: center !important;
+            align-items: baseline !important;
+            width: 100%;
+            margin-top: 3mm !important;
+            gap: 2mm !important;
+            white-space: nowrap !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-consumer-bottom-name {
+            display: block !important;
+            width: 100% !important;
+            margin-top: 3mm !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-consumer-bottom-name strong {
+            display: block !important;
+            text-align: center !important;
+            font-weight: 600 !important;
+          }
+
+          /* Same centred agency column for Sincerely and company name */
+          .wcr-jir-agency-bottom .wcr-jir-sincerely {
+  position: static !important;
+  display: block !important;
+  width: 100%;
+  margin-top: 15mm !important;
+  text-align: left !important;
+  padding-left: 0 !important;
+}
+
+.wcr-jir-agency-bottom .wcr-jir-footer-company {
+  position: static !important;
+  display: block !important;
+  width: 100%;
+  margin-top: 12mm !important;
+  text-align: left !important;
+  padding-left: 0 !important;
+  font-weight: 700 !important;
+}
+
+          /* Keep both lower columns equally spaced */
+          .wcr-jir-closing-party > * {
+            flex-shrink: 0;
+          }
+
+          /* Maintain exact page centring */
+          .wcr-word-page.wcr-jir-page {
+            margin-left: auto !important;
+            margin-right: auto !important;
+          }
+
+          .wcr-jir-sheet {
+            margin-left: auto !important;
+            margin-right: auto !important;
+          }
+
+          /* JIR LOWER SIGNATURE NAME ALIGNMENT FINAL */
+
+          .wcr-jir-closing-name-row {
+            width: 100% !important;
+            display: flex !important;
+            justify-content: center !important;
+            align-items: baseline !important;
+            margin-top: 3mm !important;
+            gap: 2mm !important;
+            text-align: center !important;
+          }
+
+          .wcr-jir-closing-party > .wcr-jir-customer-name {
+            display: block !important;
+            width: 100% !important;
+            margin-top: 3mm !important;
+            text-align: center !important;
+            align-self: stretch !important;
+          }
+
+          .wcr-jir-agency-bottom .wcr-jir-sincerely {
+  display: block !important;
+  width: 100% !important;
+  text-align: left !important;
+  padding-left: 0 !important;
+  margin-top: 15mm !important;
+}
+
+.wcr-jir-agency-bottom .wcr-jir-footer-company {
+  display: block !important;
+  width: 100% !important;
+  text-align: left !important;
+  padding-left: 0 !important;
+  margin-top: 12mm !important;
+}
+
+          .wcr-jir-agency-bottom .wcr-jir-closing-name-row {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  margin-top: 3mm !important;
+  text-align: center !important;
+}
+
+.wcr-jir-agency-bottom .wcr-jir-closing-name-row span {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+}
+
+.wcr-jir-agency-bottom .wcr-jir-closing-name-row strong {
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+}
+
+/* Restore company header to the top white space */
+.wcr-jir-sheet .wcr-jir-header {
+  position: relative !important;
+  top: -22.4mm !important;
+  transform: none !important;
+}
+
+/* Align installation numbering with cost numbering */
+.wcr-jir-sheet .wcr-jir-details {
+  margin-left: 14mm !important;
+  width: calc(100% - 14mm) !important;
+}
+
+
+/* REQUESTED REPORT SPACING AND ALIGNMENT */
+
+/* One line of space after the recipient address */
+.wcr-word-letter > .wcr-word-recipient {
+  margin-bottom: 11pt !important;
+}
+
+/* One line of space after Sir/Madam */
+.wcr-word-letter > p:nth-of-type(3) {
+  margin-bottom: 11pt !important;
+}
+
+/* Subject: Sub aligns with Sir/Madam; description aligns with recipient */
+.wcr-word-subject {
+  margin-left: 0 !important;
+  padding-left: 0.5in !important;
+  text-indent: 0 !important;
+  margin-top: 11pt !important;
+  margin-bottom: 11pt !important;
+}
+
+.wcr-word-subject > strong {
+  display: inline-block !important;
+  width: 0.5in !important;
+  margin-left: -0.5in !important;
+}
+
+/* Reference: keep the complete information on one line */
+.wcr-word-reference {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  text-indent: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 11pt !important;
+  white-space: nowrap !important;
+}
+
+
+
+.wcr-word-reference > strong:first-child {
+  display: inline-block;
+  width: 0.5in;
+}
+
+.wcr-word-reference > strong:not(:first-child) {
+  display: inline;
+  width: auto;
+}
+
+/* Introductory paragraph: first line unchanged, continuation at Sir/Madam alignment */
+.wcr-word-letter > p:last-child {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  text-indent: 0.5in !important;
+  margin-top: 11pt !important;
+  margin-bottom: 11pt !important;
+}
+
+/* One line of space after report tables on pages 1Ã¢â‚¬â€œ4 */
+.wcr-word-page:not(.wcr-jir-page) .wcr-word-table {
+  margin-bottom: 11pt !important;
+}
+/* Consistent 10.5pt body text across all five pages */
+.wcr-word-document {
+  font-size: 10.5pt !important;
+}
+
+ .wcr-word-document p,
+.wcr-word-document td,
+.wcr-word-document th,
+.wcr-word-document li {
+  font-size: 10.5pt !important;
+}
+
+/* JIR page regular text */
+.wcr-jir-sheet,
+.wcr-jir-sheet * {
+  font-size: 10.5pt !important;
+}
+
+/* Preserve main report headings */
+.wcr-word-title {
+  font-size: 14pt !important;
+}
+.wcr-word-title span {
+  font-size: 10.5pt !important;
+}
+.wcr-word-heading {
+  font-size: 10pt !important;
+}
+
+/* Preserve JIR main headings */
+.wcr-jir-header .wcr-jir-company-name {
+  font-size: 18pt !important;
+}
+.wcr-jir-sheet .wcr-jir-title {
+  font-size: 14pt !important;
+}
         `}</style>
       </>
     );
@@ -1749,3 +2624,23 @@ if (loading && reportId) {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

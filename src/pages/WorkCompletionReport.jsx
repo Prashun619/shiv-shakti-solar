@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Home, Eye, Pencil, Trash2, RefreshCw, Printer } from "lucide-react";
+import { Home, Pencil, Trash2, RefreshCw } from "lucide-react";
 import {
   getWorkCompletionReports,
   deleteWorkCompletionReport,
@@ -45,6 +45,33 @@ export default function WorkCompletionReport() {
       console.error("Error deleting report:", err);
       alert(err.message || "Unable to delete report.");
     }
+  };
+
+    const formatReportDate = (value) => {
+    if (!value) return "—";
+
+    const text = String(value).trim();
+    const match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+    if (match) {
+      return `${match[3]}-${match[2]}-${match[1]}`;
+    }
+
+    const date = new Date(text);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return `${String(date.getDate()).padStart(2, "0")}-${String(
+      date.getMonth() + 1
+    ).padStart(2, "0")}-${date.getFullYear()}`;
+  };
+
+  const formatPlantCapacity = (value) => {
+    if (value === null || value === undefined || value === "") return "—";
+
+    const number = Number.parseFloat(String(value).replace(/,/g, ""));
+    if (Number.isNaN(number)) return value;
+
+    return `${number.toFixed(2).replace(/\.?0+$/, "")} KW`;
   };
 
   return (
@@ -101,14 +128,15 @@ export default function WorkCompletionReport() {
 
       {/* REPORTS TABLE */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-3 border-b border-blue-200 bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 px-5 py-4">
-          <h2 className="text-lg font-extrabold tracking-wide text-white">
-            Saved Reports
-          </h2>
-          <p className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 py-1.5 text-sm font-bold text-blue-800 shadow">
-            Total reports: <span className="rounded-full bg-yellow-300 px-2.5 py-0.5 text-gray-900">{reports.length}</span>
-          </p>
-        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black bg-gradient-to-r from-cyan-100 via-blue-100 to-purple-100 px-5 py-2">
+  <h2 className="text-lg font-extrabold text-gray-900">
+    Saved Reports
+  </h2>
+
+  <p className="text-sm font-bold text-gray-800">
+    Total Reports: {reports.length}
+  </p>
+</div>
 
         {loading ? (
           <div className="p-8 text-center text-gray-500">
@@ -131,26 +159,26 @@ export default function WorkCompletionReport() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-center text-xs">
-              <thead className="bg-gray-100 text-xs font-bold uppercase text-black">
+            <table className="w-full min-w-[700px] border-collapse border border-black text-center text-xs">
+              <thead className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-500 text-xs font-bold uppercase text-white">
                 <tr>
-                  <th className="border border-black px-2 py-2 text-center align-middle">S.No.</th>
-                  <th className="border border-black px-2 py-2 text-center align-middle">Report No.</th>
-                  <th className="border border-black px-2 py-2 text-center align-middle">Customer Name</th>
-                  <th className="border border-black px-2 py-2 text-center align-middle">Report Date</th>
-                  <th className="border border-black px-2 py-2 text-center align-middle">Plant Capacity</th>
-                  <th className="border border-black px-2 py-2 text-center align-middle">Actions</th>
+                  <th className="border border-black px-5 py-2 text-center">S.No.</th>
+                  <th className="border border-black px-5 py-2 text-center">Report No.</th>
+                  <th className="border border-black px-5 py-2 text-center">Customer Name</th>
+                  <th className="border border-black px-5 py-2 text-center">Report Date</th>
+                  <th className="border border-black px-5 py-2 text-center">Plant Capacity</th>
+                  <th className="border border-black px-5 py-2 text-center">Actions</th>
                 </tr>
               </thead>
 
-              <tbody >
+              <tbody>
                 {reports.map((report, index) => {
                   const details = report.report_data || {};
 
                   return (
-                    <tr key={report.id} className="hover:bg-blue-50/50">
-                      <td className="border border-black px-2 py-2 text-center align-middle">{index + 1}</td>
-                      <td className="border border-black px-2 py-2 text-center align-middle">
+                    <tr key={report.id} className="border border-black hover:bg-blue-50/50">
+                      <td className="border border-black px-5 py-2 text-center">{index + 1}</td>
+                      <td className="border border-black px-5 py-2 text-center">
   <button
     type="button"
     onClick={() =>
@@ -161,42 +189,22 @@ export default function WorkCompletionReport() {
     {report.report_no || `WCR-${report.id}`}
   </button>
 </td>
-                      <td className="border border-black px-2 py-2 text-center align-middle">
+                      <td className="border border-black px-5 py-2 text-center">
                         {details.customer_name || "—"}
                       </td>
-                      <td className="border border-black px-2 py-2 text-center align-middle">
-                        {details.report_date || "—"}
-                      </td>
-                      <td className="border border-black px-2 py-2 text-center align-middle">
-                        {details.module_total_capacity ||
-  details.inspection_dc_capacity ||
-  details.plant_capacity ||
-  details.plant_size ||
-  "—"}
-                      </td>
-                      <td className="border border-black px-2 py-2 text-center align-middle">
+                      <td className="border border-black px-5 py-2 text-center">
+  {formatReportDate(details.report_date)}
+</td>
+                      <td className="border border-black px-5 py-2 text-center">
+  {formatPlantCapacity(
+    details.module_total_capacity ||
+      details.inspection_dc_capacity ||
+      details.plant_capacity ||
+      details.plant_size
+  )}
+</td>
+                      <td className="border border-black px-5 py-2 text-center">
                         <div className="flex justify-center gap-2">
-                          <button
-                            type="button"
-                            title="View Report"
-                            onClick={() =>
-                              navigate(`/work-completion-report/new?id=${report.id}&view=1`)
-                            }
-                            className="rounded-lg bg-blue-50 p-2 text-blue-600 hover:bg-blue-100"
-                          >
-                            <Eye size={18} />
-                          </button>
-
-                          <button
-                            type="button"
-                            title="Print Report"
-                            onClick={() =>
-                              navigate(`/work-completion-report/new?id=${report.id}&view=1&print=1`)
-                            }
-                            className="rounded-lg bg-purple-50 p-2 text-purple-600 hover:bg-purple-100"
-                          >
-                            <Printer size={18} />
-                          </button>
 
                           <button
                             type="button"
@@ -230,3 +238,4 @@ export default function WorkCompletionReport() {
     </div>
   );
 }
+

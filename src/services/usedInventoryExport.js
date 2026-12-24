@@ -688,11 +688,15 @@
           .trim()
           .toLowerCase() === "inverter";
 
-      const isCChannel = (product) =>
-        String(product?.product_name || "")
-          .trim()
-          .toLowerCase()
-          .includes("c channel");
+      const isCChannel = (product) => {
+        const name = String(product?.product_name || "").trim().toLowerCase();
+        return (
+          name.includes("c channel") ||
+          name === "rafter 80*40*2 mm 21ft" ||
+          name === "purlin 41*41*2 mm 21ft" ||
+          name === "sloted purlin 41*41*2 mm 21ft"
+        );
+      };
 
       // =====================================================
       // SERIAL NUMBERS

@@ -10,6 +10,7 @@ import CustomerService from "./pages/CustomerService";
 import LetterheadDocuments from "./pages/LetterheadDocuments";
 import WorkCompletionReport from "./pages/WorkCompletionReport";
 import WorkCompletionReportForm from "./pages/WorkCompletionReportForm";
+import TicketTracker from "./pages/TicketTracker";
 
 import {
   Routes,
@@ -502,6 +503,14 @@ export default function App() {
   }
 />
 
+<Route
+  path="/ticket-tracker"
+  element={
+    <ProtectedRoute>
+      <TicketTracker />
+    </ProtectedRoute>
+  }
+/>
 <Route
   path="/letterhead-documents"
   element={

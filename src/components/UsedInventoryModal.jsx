@@ -56,6 +56,7 @@ const INITIAL_FORM = {
   plant_size: "",
   location: "",
   plant_installation: "",
+  subsidy_status: "",
   total_plant_cost: 0,
 
   agreement_charges: 250,
@@ -1113,6 +1114,9 @@ export default function UsedInventoryModal({
             plant_installation:
               item.plant_installation || "",
 
+            subsidy_status:
+              item.subsidy_status || "Pending",
+
             total_plant_cost:
               Number(
                 item.total_plant_cost || 0
@@ -1896,7 +1900,12 @@ const is9ftCChannel =
 
 const is21ftCChannel =
   productNameLower ===
-  "c channel 140x50x2 mm 21ft";
+  "c channel 140x50x2 mm 21ft" ||
+  productNameLower ===
+  "rafter 80*40*2 mm 21ft" ||
+  productNameLower ===
+  "purlin 41*41*2 mm 21ft" ||
+  productNameLower === "sloted purlin 41*41*2 mm 21ft";
 
 const isCChannel =
   is9ftCChannel ||
@@ -2773,7 +2782,12 @@ const isCChannel =
   productName ===
     "c channel 140x50x2 mm 9ft" ||
   productName ===
-    "c channel 140x50x2 mm 21ft";
+    "c channel 140x50x2 mm 21ft" ||
+  productName ===
+    "rafter 80*40*2 mm 21ft" ||
+  productName ===
+    "purlin 41*41*2 mm 21ft" ||
+    productName === "sloted purlin 41*41*2 mm 21ft";
 
 if (isCChannel) {
   // C Channel Qty is entered in FEET.
@@ -2923,10 +2937,12 @@ if (isCChannel) {
                 null
               : material.id || null;
 
-            const isCChannel = String(productName || "")
-              .trim()
-              .toLowerCase()
-              .includes("c channel");
+            const normalizedProductName = String(productName || "").trim().toLowerCase();
+            const isCChannel =
+              normalizedProductName.includes("c channel") ||
+              normalizedProductName === "rafter 80*40*2 mm 21ft" ||
+              normalizedProductName === "purlin 41*41*2 mm 21ft" ||
+              normalizedProductName === "sloted purlin 41*41*2 mm 21ft";
 
             const lengthFt = Number(
               material.length_ft ||
@@ -3010,6 +3026,11 @@ const fifoProducts =
 
     if (!form.plant_installation) {
       alert("Please select Plant Installation status.");
+      return;
+    }
+
+    if (!form.subsidy_status) {
+      alert("Please select Subsidy Status.");
       return;
     }
 
@@ -3353,10 +3374,12 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
     String(
       material.unit ||
       (
-        String(productName || "")
-          .trim()
-          .toLowerCase()
-          .includes("c channel")
+        (
+          String(productName || "").trim().toLowerCase().includes("c channel") ||
+          ["rafter 80*40*2 mm 21ft", "purlin 41*41*2 mm 21ft", "sloted purlin 41*41*2 mm 21ft"].includes(
+            String(productName || "").trim().toLowerCase()
+          )
+        )
           ? "Ft"
           : "Nos"
       )
@@ -3491,6 +3514,9 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
       plant_installation:
         form.plant_installation,
 
+      subsidy_status:
+        form.subsidy_status,
+
       products:
         productsToSave,
 
@@ -3578,17 +3604,21 @@ console.log("FINAL MATERIAL SAVE DEBUG:", {
     );
 
 const cChannelProduct =
-  payload.products?.find(
-    (product) =>
-      String(product?.product_name || "")
-        .toLowerCase()
-        .includes("c channel")
-  );
+  payload.products?.find((product) => {
+    const name = String(product?.product_name || "").trim().toLowerCase();
+    return (
+      name.includes("c channel") ||
+      name === "rafter 80*40*2 mm 21ft" ||
+      name === "purlin 41*41*2 mm 21ft" ||
+      name === "sloted purlin 41*41*2 mm 21ft"
+    );
+  });
 
 const cChannelLength =
   Number(
     cChannelProduct?.length_ft ||
     cChannelProduct?.source_length_ft ||
+    (String(cChannelProduct?.product_name || "").trim().toLowerCase() === "sloted purlin 41*41*2 mm 21ft" ? 21 : 0) ||
     String(cChannelProduct?.product_name || "")
       .match(/(\d+(?:\.\d+)?)\s*ft\b/i)?.[1] ||
     0
@@ -3691,11 +3721,12 @@ console.log("========== END C CHANNEL DEBUG ==========");
 
 if (Array.isArray(payload.products)) {
   payload.products = payload.products.map((product) => {
-    const isCChannel = String(
-      product?.product_name || ""
-    )
-      .toLowerCase()
-      .includes("c channel");
+    const normalizedProductName = String(product?.product_name || "").trim().toLowerCase();
+    const isCChannel =
+      normalizedProductName.includes("c channel") ||
+      normalizedProductName === "rafter 80*40*2 mm 21ft" ||
+      normalizedProductName === "purlin 41*41*2 mm 21ft" ||
+      normalizedProductName === "sloted purlin 41*41*2 mm 21ft";
 
     if (!isCChannel) {
       return product;
@@ -3705,6 +3736,7 @@ if (Array.isArray(payload.products)) {
       Number(
         product?.length_ft ||
         product?.source_length_ft ||
+        (String(product?.product_name || "").trim().toLowerCase() === "sloted purlin 41*41*2 mm 21ft" ? 21 : 0) ||
         String(product?.product_name || "")
           .match(/(\d+(?:\.\d+)?)\s*ft\b/i)?.[1] ||
         0
@@ -4116,6 +4148,31 @@ if (open && item) {
                 </select>
               </div>
 
+              {/* SUBSIDY STATUS */}
+
+              <div>
+                <label className="block font-semibold mb-1">
+                  Subsidy Status <span className="text-red-600">*</span>
+                </label>
+
+                <select
+                  name="subsidy_status"
+                  value={form.subsidy_status || ""}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      subsidy_status: e.target.value,
+                    }))
+                  }
+                  required
+                  className="border p-2.5 rounded-lg w-full bg-white"
+                >
+                  <option value="">Select</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Disbursed">Disbursed</option>
+                </select>
+              </div>
+
    {/* TOTAL PLANT COST + SAVE BUTTON */}
 <div className="col-span-full flex items-end justify-between gap-4 mt-3 mb-4">
 
@@ -4181,7 +4238,7 @@ if (open && item) {
                   const total = qty * unitPrice;
 
                   const productName = String(material.product_name || "").trim().toLowerCase();
-                  const isCChannel = productName.includes("c channel");
+                  const isCChannel = (productName.includes("c channel") || productName === "rafter 80*40*2 mm 21ft" || productName === "purlin 41*41*2 mm 21ft" || productName === "sloted purlin 41*41*2 mm 21ft");
                   const liveStock = Math.max(0, Number(material.stock || 0) - qty);
 
                   const unit = String(material.unit || "").trim().toLowerCase();
@@ -4421,7 +4478,7 @@ if (open && item) {
         .toLowerCase();
 
     const isCChannel =
-      productName.includes("c channel");
+      (productName.includes("c channel") || productName === "rafter 80*40*2 mm 21ft" || productName === "purlin 41*41*2 mm 21ft" || productName === "sloted purlin 41*41*2 mm 21ft");
 
     const enteredQty =
       Number(

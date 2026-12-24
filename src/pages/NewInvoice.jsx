@@ -195,6 +195,23 @@ useEffect(() => {
   : [];
 
 setInventoryProducts(products);
+const basePlate = products.filter(
+  (p) =>
+    String(p.product_name || p.name || "")
+      .trim()
+      .toLowerCase() === "base plate"
+);
+
+console.log(
+  "BASE PLATE HSN VALUE:",
+  basePlate.map((p) => ({
+    product_name: p.product_name,
+    hsn_sac_code: p.hsn_sac_code,
+    category: p.category,
+    company: p.company,
+    specification: p.specification,
+  }))
+);
     } catch (error) {
       console.error(
         "INVOICE PRODUCT LOAD ERROR:",
@@ -516,6 +533,7 @@ setInventoryProducts(products);
 
   setItem((prev) => ({
     ...prev,
+    hsn: "",
     name: value,
     gst: gstRate,
   }));
@@ -549,6 +567,7 @@ setInventoryProducts(products);
 
    setItem((prev) => ({
   ...prev,
+  hsn: selectedProduct.hsn_sac_code || "",
   name: value,
   gst:
     isInverter || isPanel

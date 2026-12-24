@@ -159,6 +159,9 @@ export default function MasterInventory() {
   [
     "c channel 140x50x2 mm 9ft",
     "c channel 140x50x2 mm 21ft",
+    "rafter 80*40*2 mm 21ft",
+    "purlin 41*41*2 mm 21ft",
+    "sloted purlin 41*41*2 mm 21ft",
   ].includes(
     String(item.product_name || "")
       .trim()
@@ -212,6 +215,9 @@ export default function MasterInventory() {
   [
     "c channel 140x50x2 mm 9ft",
     "c channel 140x50x2 mm 21ft",
+    "rafter 80*40*2 mm 21ft",
+    "purlin 41*41*2 mm 21ft",
+    "sloted purlin 41*41*2 mm 21ft",
   ].includes(
     String(item.product_name || "")
       .trim()

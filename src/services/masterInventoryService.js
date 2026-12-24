@@ -49,9 +49,10 @@ function getProductKey(product) {
   //
 
   if (
-    productName
-      .toLowerCase()
-      .includes("c channel")
+    productName.toLowerCase().includes("c channel") ||
+    ["rafter 80*40*2 mm 21ft", "purlin 41*41*2 mm 21ft", "sloted purlin 41*41*2 mm 21ft"].includes(
+      productName.toLowerCase()
+    )
   ) {
     const length =
       cleanText(
@@ -338,6 +339,7 @@ export async function getMasterInventory() {
 
         specification:
           specification,
+        hsn_sac_code: cleanText(row.hsn_sac_code),
 
         inverter_model:
           cleanText(row.inverter_model),
@@ -403,6 +405,10 @@ export async function getMasterInventory() {
 
     const master =
       masterMap.get(key);
+
+    if (!master.hsn_sac_code && row.hsn_sac_code) {
+      master.hsn_sac_code = cleanText(row.hsn_sac_code);
+    }
 
     // ===================================================
     // PURCHASED QUANTITY
@@ -487,10 +493,12 @@ export async function getMasterInventory() {
 // ===================================================
 
 const rowIsCChannel =
-  String(row.product_name || "")
-    .trim()
-    .toLowerCase()
-    .includes("c channel");
+  (
+    String(row.product_name || "").trim().toLowerCase().includes("c channel") ||
+    ["rafter 80*40*2 mm 21ft", "purlin 41*41*2 mm 21ft", "sloted purlin 41*41*2 mm 21ft"].includes(
+      String(row.product_name || "").trim().toLowerCase()
+    )
+  );
 
 if (rowIsCChannel) {
   const quantity =
@@ -624,13 +632,20 @@ if (rowIsCChannel) {
     //
     // Weight is NEVER used here.
     //
+    const productNameLower = String(master.product_name || "").trim().toLowerCase();
+    const isCChannel = productNameLower.includes("c channel");
+    const isRafterOrPurlin21ft =
+      productNameLower === "rafter 80*40*2 mm 21ft" ||
+      productNameLower === "purlin 41*41*2 mm 21ft";
+      productNameLower === "sloted purlin 41*41*2 mm 21ft";
 
-    const isCChannel =
-      master.product_name
-        ?.toLowerCase()
-        .includes("c channel");
-
-    if (
+    if (isRafterOrPurlin21ft && master.length_ft != null && master.length_ft !== "") {
+      master.remaining = Math.max(
+        0,
+        Number(master.purchased_quantity || 0) * Number(master.length_ft) -
+        Number(master.used_quantity || 0)
+      );
+    } else if (
       isCChannel &&
       master.length_ft != null &&
       master.length_ft !== ""
@@ -648,7 +663,6 @@ if (rowIsCChannel) {
       master.remaining =
         baseRemaining;
     }
-
     // ===================================================
     // DISPLAY NAME
     // ===================================================
@@ -727,9 +741,12 @@ if (rowIsCChannel) {
       // =================================================
 
       if (
-        master.product_name
-          ?.toLowerCase()
-          .includes("c channel") &&
+        (
+          master.product_name?.toLowerCase().includes("c channel") ||
+          ["rafter 80*40*2 mm 21ft", "purlin 41*41*2 mm 21ft", "sloted purlin 41*41*2 mm 21ft"].includes(
+            String(master.product_name || "").trim().toLowerCase()
+          )
+        ) &&
         master.length_ft != null &&
         master.length_ft !== ""
       ) {

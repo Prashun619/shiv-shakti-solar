@@ -19,6 +19,9 @@
       "Panel",
       "Inverter",
       "Rafter",
+      "Rafter 80*40*2 mm 21ft",
+      "Purlin 41*41*2 mm 21ft",
+      "Sloted Purlin 41*41*2 mm 21ft",
       "C Channel 140x50x2 mm 9ft",
     "C Channel 140x50x2 mm 21ft",
       "Purlin 13 ft",
@@ -77,6 +80,9 @@
       Inverter: "Inverter",
 
       Rafter: "Structure",
+      "Rafter 80*40*2 mm 21ft": "Structure",
+      "Purlin 41*41*2 mm 21ft": "Structure",
+      "Sloted Purlin 41*41*2 mm 21ft": "Structure",
       "Purlin 13 ft": "Structure",
       "C Channel 140x50x2 mm 9ft": "Structure",
     "C Channel 140x50x2 mm 21ft": "Structure",
@@ -175,6 +181,7 @@
     "600Wp",
     "605Wp",
     "610Wp",
+    "615Wp",
     "620Wp",
     "625Wp",
   ];
@@ -226,6 +233,7 @@
         category: "",
         company: "",
         specification: "",
+      hsn_sac_code: "",
 
 
         quantity: "",
@@ -251,7 +259,7 @@ is_default: false,
 
 
     // =====================================================
-  // DATABASE ROW ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ NORMAL PRODUCT
+  // DATABASE ROW ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ NORMAL PRODUCT
   // =====================================================
 
   function databaseRowToItem(row) {
@@ -278,6 +286,8 @@ is_default: false,
 
       specification:
         row.specification || "",
+        hsn_sac_code:
+          row.hsn_sac_code || "",
 
       quantity: purchasedQuantity,
 
@@ -554,6 +564,9 @@ setProducts(productsWithSerials);
       function isLengthBasedMaterial(item) {
         return [
           "Rafter",
+          "Rafter 80*40*2 mm 21ft",
+          "Purlin 41*41*2 mm 21ft",
+          "Sloted Purlin 41*41*2 mm 21ft",
           "C Channel 140x50x2 mm 9ft",
         "C Channel 140x50x2 mm 21ft",
           "Purlin 13 ft",
@@ -619,7 +632,10 @@ function handleProductChange(
 
         const isCChannel =
           value === "C Channel 140x50x2 mm 9ft" ||
-          value === "C Channel 140x50x2 mm 21ft";
+          value === "C Channel 140x50x2 mm 21ft" ||
+          value === "Rafter 80*40*2 mm 21ft" ||
+          value === "Purlin 41*41*2 mm 21ft" ||
+          value === "Sloted Purlin 41*41*2 mm 21ft";
 
         return {
           ...item,
@@ -633,6 +649,7 @@ function handleProductChange(
             ? "Kg"
             : item.unit,
 
+          length_ft: (value === "Rafter 80*40*2 mm 21ft" || value === "Purlin 41*41*2 mm 21ft" || value === "Sloted Purlin 41*41*2 mm 21ft") ? "21" : item.length_ft,
           total_weight: item.total_weight,
         };
       })
@@ -980,12 +997,12 @@ function handleProductChange(
       // =================================================
       // Quantity = number of pieces
       // Length = feet per piece
-      // Total Length = Quantity ÃƒÆ’Ã¢â‚¬â€ Length
+      // Total Length = Quantity ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Length
       //
-      // Material Cost = Total Weight ÃƒÆ’Ã¢â‚¬â€ Price/Kg
-      // Material Cost/Ft = Material Cost ÃƒÆ’Ã‚Â· Total Length
-      // GST/Ft = Material Cost/Ft ÃƒÆ’Ã¢â‚¬â€ GST%
-      // Transport/Ft = Transport ÃƒÆ’Ã‚Â· Total Length
+      // Material Cost = Total Weight ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Price/Kg
+      // Material Cost/Ft = Material Cost ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â· Total Length
+      // GST/Ft = Material Cost/Ft ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â GST%
+      // Transport/Ft = Transport ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â· Total Length
       // Unit Price/Ft = Material Cost/Ft + GST/Ft + Transport/Ft
       // =================================================
 
@@ -993,7 +1010,11 @@ function handleProductChange(
         item.product_name ===
           "C Channel 140x50x2 mm 9ft" ||
         item.product_name ===
-          "C Channel 140x50x2 mm 21ft";
+          "C Channel 140x50x2 mm 21ft" ||
+        item.product_name ===
+          "Rafter 80*40*2 mm 21ft" ||
+        item.product_name ===
+          "Purlin 41*41*2 mm 21ft";
 
       if (isCChannel) {
 
@@ -1832,6 +1853,25 @@ function handleProductChange(
 
 
 
+                            {/* HSN / SAC CODE */}
+                            <div>
+                              <label className="block mb-1 font-medium">
+                                HSN / SAC
+                              </label>
+                              <input
+                                type="text"
+                                value={item.hsn_sac_code || ""}
+                                onChange={(e) =>
+                                  handleProductChange(
+                                    index,
+                                    "hsn_sac_code",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Enter HSN / SAC Code"
+                                className="border rounded-lg p-2 w-full"
+                              />
+                            </div>
                             {/* QTY */}
 
                             <div>
@@ -2029,7 +2069,13 @@ function handleProductChange(
           item.product_name ===
             "C Channel 140x50x2 mm 9ft" ||
           item.product_name ===
-            "C Channel 140x50x2 mm 21ft"
+            "C Channel 140x50x2 mm 21ft" ||
+          item.product_name ===
+            "Rafter 80*40*2 mm 21ft" ||
+          item.product_name ===
+            "Purlin 41*41*2 mm 21ft" ||
+          item.product_name ===
+            "Sloted Purlin 41*41*2 mm 21ft"
         )
           ? "Transport / Ft"
           : "Transport / Unit"}
@@ -2042,7 +2088,13 @@ function handleProductChange(
             item.product_name ===
               "C Channel 140x50x2 mm 9ft" ||
             item.product_name ===
-              "C Channel 140x50x2 mm 21ft"
+              "C Channel 140x50x2 mm 21ft" ||
+            item.product_name ===
+              "Rafter 80*40*2 mm 21ft" ||
+            item.product_name ===
+              "Purlin 41*41*2 mm 21ft" ||
+            item.product_name ===
+              "Sloted Purlin 41*41*2 mm 21ft"
           )
             ? calculateItemTransportation(
                 item
@@ -2268,7 +2320,7 @@ function handleProductChange(
         SPECIAL MATERIAL CALCULATION
     ================================================= */}
 
-    {(
+    {false && (
       (
         item.product_name ===
           "C Channel 140x50x2 mm 9ft" ||
@@ -2296,7 +2348,13 @@ function handleProductChange(
           item.product_name ===
             "C Channel 140x50x2 mm 9ft" ||
           item.product_name ===
-            "C Channel 140x50x2 mm 21ft"
+            "C Channel 140x50x2 mm 21ft" ||
+          item.product_name ===
+            "Rafter 80*40*2 mm 21ft" ||
+          item.product_name ===
+            "Purlin 41*41*2 mm 21ft" ||
+          item.product_name ===
+            "Sloted Purlin 41*41*2 mm 21ft"
         ) ? (
 
           <>
@@ -3013,3 +3071,4 @@ function handleProductChange(
         </div>
       );
     }
+

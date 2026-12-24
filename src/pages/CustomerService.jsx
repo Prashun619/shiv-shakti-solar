@@ -38,7 +38,13 @@ const services = [
   icon: "agreement",
 },
   {
-    title: "Letterhead & Documents",
+    title: "Ticket Tracker",
+    description: "Create, view, and manage customer tickets.",
+    path: "/ticket-tracker",
+    permission: null,
+    icon: "ticket",
+  },
+  {    title: "Letterhead & Documents",
     description: "Create, paste, preview, and print company documents.",
     path: "/letterhead-documents",
     permission: null,
@@ -109,6 +115,18 @@ export default function CustomerService({ currentUser }) {
         title: "text-orange-800 group-hover:text-orange-600",
         link: "text-orange-700",
         glow: "bg-orange-400/20 group-hover:bg-orange-400/40",
+      },
+      ticket: {
+        card: "border-rose-200 bg-gradient-to-br from-rose-50 via-white to-pink-100 hover:border-rose-400",
+        title: "text-rose-800 group-hover:text-rose-600",
+        link: "text-rose-700",
+        glow: "bg-rose-400/20 group-hover:bg-rose-400/40",
+      },
+      ticket: {
+        card: "border-rose-200 bg-gradient-to-br from-rose-50 via-white to-pink-100 hover:border-rose-400",
+        title: "text-rose-800 group-hover:text-rose-600",
+        link: "text-rose-700",
+        glow: "bg-rose-400/20 group-hover:bg-rose-400/40",
       },
       documents: {
         card: "border-blue-200 bg-gradient-to-br from-sky-50 via-white to-indigo-100 hover:border-blue-400",

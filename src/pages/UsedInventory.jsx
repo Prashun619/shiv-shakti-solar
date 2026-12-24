@@ -812,7 +812,12 @@ async function downloadUsedInventoryCSV(item) {
       .trim()
       .toLowerCase();
 
-    if (productName.includes("c channel")) return "Ft";
+    if (
+      productName.includes("c channel") ||
+      productName === "rafter 80*40*2 mm 21ft" ||
+      productName === "purlin 41*41*2 mm 21ft" ||
+      productName === "sloted purlin 41*41*2 mm 21ft"
+    ) return "Ft";
 
     const unit = String(
       product?.unit || product?.units || ""
@@ -1943,7 +1948,7 @@ return (
             <button type="button" onClick={() => setViewItem(item)} className="break-all text-left text-base font-bold text-indigo-700 hover:underline">
               {item.project_no || "-"}
             </button>
-            <p className={`mt-1 break-words text-sm font-semibold ${isCompleted ? "text-green-600" : "text-red-600"}`}>
+            <p className={`mt-1 break-words text-sm font-semibold ${String(item.subsidy_status || "Pending").trim().toLowerCase() === "disbursed" ? "text-green-600" : "text-red-600"}`}>
               {item.customers?.customer_name || "-"}
             </p>
           </div>
@@ -2119,7 +2124,7 @@ return (
                   {/* CUSTOMER */}
 
                   <td
-                    className={item.plant_installation?.trim().toLowerCase() === "completed"
+                    className={String(item.subsidy_status || "Pending").trim().toLowerCase() === "disbursed"
                       ? "border border-black px-3 py-2 text-center font-semibold text-green-600"
                       : "border border-black px-3 py-2 text-center font-semibold text-red-600"}
                   >

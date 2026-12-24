@@ -24,6 +24,9 @@ function normalize(value) {
 const C_CHANNEL_NAMES = [
   "C Channel 140x50x2 mm 9ft",
   "C Channel 140x50x2 mm 21ft",
+  "Rafter 80*40*2 mm 21ft",
+  "Purlin 41*41*2 mm 21ft",
+  "Sloted Purlin 41*41*2 mm 21ft",
 ];
 
 function isCChannel(product) {
@@ -3024,6 +3027,9 @@ function buildPayload(
 
     plant_installation:
       form.plant_installation || null,
+
+    subsidy_status:
+      form.subsidy_status || "Pending",
 
     products,
 

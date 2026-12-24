@@ -28,6 +28,9 @@ const inventoryProducts = [
   "Purlin 21ft",
   "C Channel 140x50x2 mm 21ft",
   "C Channel 140x50x2 mm 9ft",
+  "Rafter 80*40*2 mm 21ft",
+  "Purlin 41*41*2 mm 21ft",
+  "Sloted Purlin 41*41*2 mm 21ft",
 ];
 
 const createTemplate = (size) => {
