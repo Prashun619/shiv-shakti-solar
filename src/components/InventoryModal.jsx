@@ -1,8 +1,9 @@
-    import {
+﻿    import {
       useEffect,
       useMemo,
       useState,
     } from "react";
+import SerialNumberScanner from "./SerialNumberScanner";
 
     import {
   addInventory,
@@ -233,6 +234,7 @@
         category: "",
         company: "",
         specification: "",
+        inverter_model: "",
       hsn_sac_code: "",
 
 
@@ -259,7 +261,7 @@ is_default: false,
 
 
     // =====================================================
-  // DATABASE ROW ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ NORMAL PRODUCT
+  // DATABASE ROW ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ NORMAL PRODUCT
   // =====================================================
 
   function databaseRowToItem(row) {
@@ -285,7 +287,10 @@ is_default: false,
         row.company || "",
 
       specification:
+
         row.specification || "",
+
+      inverter_model: row.inverter_model || "",
         hsn_sac_code:
           row.hsn_sac_code || "",
 
@@ -659,7 +664,19 @@ function handleProductChange(
   }
 
   // =================================================
-  // UNIT
+  // INVERTER MODEL
+  if (field === "inverter_model") {
+    setProducts((prev) =>
+      prev.map((item, itemIndex) =>
+        itemIndex === index
+          ? { ...item, inverter_model: value }
+          : item
+      )
+    );
+    return;
+  }
+
+    // UNIT
   // =================================================
 
   if (field === "unit") {
@@ -997,12 +1014,12 @@ function handleProductChange(
       // =================================================
       // Quantity = number of pieces
       // Length = feet per piece
-      // Total Length = Quantity ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Length
+      // Total Length = Quantity ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Length
       //
-      // Material Cost = Total Weight ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Price/Kg
-      // Material Cost/Ft = Material Cost ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â· Total Length
-      // GST/Ft = Material Cost/Ft ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â GST%
-      // Transport/Ft = Transport ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â· Total Length
+      // Material Cost = Total Weight ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Price/Kg
+      // Material Cost/Ft = Material Cost ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· Total Length
+      // GST/Ft = Material Cost/Ft ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â GST%
+      // Transport/Ft = Transport ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· Total Length
       // Unit Price/Ft = Material Cost/Ft + GST/Ft + Transport/Ft
       // =================================================
 
@@ -1307,6 +1324,14 @@ function handleProductChange(
               return false;
             }
           }
+          if (
+            item.product_name === "Inverter" &&
+            !String(item.inverter_model || "").trim()
+          ) {
+            alert(`Please enter Inverter Model for row ${index + 1}.`);
+            return false;
+          }
+
 
           if (["Panel", "Inverter"].includes(item.product_name)) {
             const serialCount =
@@ -1853,6 +1878,78 @@ function handleProductChange(
 
 
 
+                            {/* INVERTER MODEL */}
+
+
+
+                            {item.product_name === "Inverter" && (
+
+
+
+                              <div>
+
+
+
+                                <label className="block mb-1 font-medium">
+
+
+
+                                  Inverter Model
+
+
+
+                                </label>
+
+
+
+                                <input
+
+
+
+                                  type="text"
+
+
+
+                                  value={item.inverter_model || ""}
+
+
+
+                                  onChange={(e) =>
+
+
+
+                                    handleProductChange(index, "inverter_model", e.target.value)
+
+
+
+                                  }
+
+
+
+                                  placeholder="Enter Inverter Model"
+
+
+
+                                  className="border rounded-lg p-2 w-full"
+
+
+
+                                  required
+
+
+
+                                />
+
+
+
+                              </div>
+
+
+
+                            )}
+
+
+
                             {/* HSN / SAC CODE */}
                             <div>
                               <label className="block mb-1 font-medium">
@@ -2205,6 +2302,16 @@ function handleProductChange(
       }
       placeholder={"Enter one serial number per line\nExample:\nABC123456\nABC123457"}
       className="w-full rounded-lg border border-gray-300 bg-white p-3 text-sm font-mono focus:ring-2 focus:ring-indigo-400 focus:outline-none"
+    />
+
+    <SerialNumberScanner
+      onDetected={(serialText) =>
+        updateItem(
+          index,
+          "serial_input",
+          [item.serial_input, serialText].filter(Boolean).join("\n")
+        )
+      }
     />
 
     <button
