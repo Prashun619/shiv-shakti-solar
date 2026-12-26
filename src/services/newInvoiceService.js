@@ -1,47 +1,58 @@
-import { supabase } from "./supabase";
+﻿import { supabase } from "./supabase";
 
 /* =========================================================
    GET NEXT INVOICE NUMBER
-   Format: INV-2026-001
+   Format: INV-001
+   Sequence resets every financial year (April to March)
 ========================================================= */
 
-export async function getNextNewInvoiceNumber() {
+export async function getNextNewInvoiceNumber(invoiceDate = new Date()) {
+  const dateText =
+    invoiceDate instanceof Date
+      ? `${invoiceDate.getFullYear()}-${String(invoiceDate.getMonth() + 1).padStart(2, "0")}-${String(invoiceDate.getDate()).padStart(2, "0")}`
+      : String(invoiceDate).split("T")[0];
 
-  const currentYear = new Date().getFullYear();
+  const [year, month] = dateText.split("-").map(Number);
+
+  if (!year || !month || month < 1 || month > 12) {
+    throw new Error("Invalid invoice date.");
+  }
+
+  const financialYearStart = month >= 4 ? year : year - 1;
 
   const { data, error } = await supabase
     .from("new_invoices")
-    .select("invoice_number");
+    .select("invoice_number, invoice_date");
 
   if (error) throw error;
 
   let highestNumber = 0;
 
   (data || []).forEach((invoice) => {
+    const savedDate = String(invoice.invoice_date || "").split("T")[0];
+    const [savedYear, savedMonth] = savedDate.split("-").map(Number);
 
-    const invoiceNumber =
-      String(invoice.invoice_number || "").trim();
+    if (!savedYear || !savedMonth) return;
 
-    const match = invoiceNumber.match(
-      new RegExp(`^INV-${currentYear}-(\\d+)$`, "i")
-    );
+    const savedFinancialYearStart =
+      savedMonth >= 4 ? savedYear : savedYear - 1;
+
+    if (savedFinancialYearStart !== financialYearStart) return;
+
+    const match = String(invoice.invoice_number || "")
+      .trim()
+      .match(/^INV-(\d+)$/i);
 
     if (!match) return;
 
     const number = Number(match[1]);
 
-    if (
-      Number.isFinite(number) &&
-      number > highestNumber
-    ) {
+    if (Number.isFinite(number) && number > highestNumber) {
       highestNumber = number;
     }
-
   });
 
-  const nextNumber = highestNumber + 1;
-
-  return `INV-${currentYear}-${String(nextNumber).padStart(3, "0")}`;
+  return `INV-${String(highestNumber + 1).padStart(3, "0")}`;
 }
 
 

@@ -14,3 +14,10 @@ input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+#new-invoice-pdf-document .print-table th,
+#new-invoice-pdf-document .print-table td {
+  vertical-align: middle;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}

@@ -496,7 +496,7 @@ navigate("/work-completion-report");
 
   const dropdownOptions = {
     module_manufacturer: ["Waaree Energies LTD", "Adani"],
-    module_capacity: ["580", "585", "600", "620"],
+    module_capacity: ["580", "585", "600", "605", "615", "620"],
     module_quantity: Array.from({ length: 20 }, (_, index) =>
       String(index + 1)
     ),
@@ -1048,17 +1048,17 @@ const downloadPDF = () => {
 
                 <div>
                   <span>1. Total project cost -</span>
-                  <strong>{String.fromCharCode(0x20B9)}1,85,000 /-</strong>
+                  <strong>{form.total_project_cost !== "" && form.total_project_cost != null ? `${String.fromCharCode(0x20B9)}${formatJirAmount(form.total_project_cost)} /-` : ""}</strong>
                 </div>
 
                 <div>
                   <span>2. Subsidy amount -</span>
-                  <strong>{String.fromCharCode(0x20B9)}78,000 /-</strong>
+                  <strong>{form.subsidy_amount !== "" && form.subsidy_amount != null ? `${String.fromCharCode(0x20B9)}${formatJirAmount(form.subsidy_amount)} /-` : ""}</strong>
                 </div>
 
                 <div>
                   <span>3. Amount paid by beneficiary -</span>
-                  <strong>{String.fromCharCode(0x20B9)}1,07,000 /-</strong>
+                  <strong>{form.beneficiary_paid_amount !== "" && form.beneficiary_paid_amount != null ? `${String.fromCharCode(0x20B9)}${formatJirAmount(form.beneficiary_paid_amount)} /-` : ""}</strong>
                 </div>
 
               </div>
@@ -1569,7 +1569,8 @@ const downloadPDF = () => {
 
           .wcr-jir-cost-details span,
           .wcr-jir-cost-details strong {
-            font-size: 8pt !important;
+            font-size: inherit !important;
+            line-height: inherit !important;
             color: #000 !important;
           }
 
@@ -1595,7 +1596,7 @@ const downloadPDF = () => {
 
           .wcr-jir-closing-party > strong {
             display: block;
-            font-size: 8pt !important;
+            font-size: inherit !important;
             font-weight: 700;
             text-align: center;
           }
@@ -1611,7 +1612,7 @@ const downloadPDF = () => {
 
           .wcr-jir-closing-name-row span,
           .wcr-jir-closing-name-row strong {
-            font-size: 8pt !important;
+            font-size: inherit !important;
             color: #000 !important;
           }
 
@@ -1621,7 +1622,7 @@ const downloadPDF = () => {
 
           .wcr-jir-sincerely {
             margin-top: 12mm !important;
-            font-size: 8pt !important;
+            font-size: inherit !important;
           }
 
           .wcr-jir-footer-company {
@@ -1629,7 +1630,7 @@ const downloadPDF = () => {
             left: auto !important;
             bottom: auto !important;
             margin-top: 15mm !important;
-            font-size: 8pt !important;
+            font-size: inherit !important;
             font-weight: 700;
             z-index: 1;
           }
@@ -2624,7 +2625,6 @@ const downloadPDF = () => {
     </div>
   );
 }
-
 
 
 
